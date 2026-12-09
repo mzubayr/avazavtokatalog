@@ -54,6 +54,7 @@ body.tg{background:var(--bg)}
 .tabs[hidden]{display:none}
 .tab{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:13px;font-weight:500;height:56px;position:relative}
 .tab svg{width:24px;height:24px}.tab.on{color:var(--acc)}
+.tabs.t5 .tab{font-size:12px;white-space:nowrap}.tab span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tab i{position:absolute;top:3px;left:calc(50% + 5px);min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:var(--acci);font-size:11px;font-style:normal;font-weight:700;display:grid;place-items:center;padding:0 4px}
 .pad{padding:0 16px 18px}
 </style>
@@ -185,6 +186,12 @@ body.tg{background:var(--bg)}
 .row:last-child{border-bottom:0}
 .row svg{width:22px;height:22px;color:var(--acc);flex:none}
 .row span{flex:1}.row small{display:block;color:var(--muted);font-size:13px}
+.aph{display:grid;place-items:center;aspect-ratio:4/3;border-radius:16px;overflow:hidden;cursor:pointer;color:var(--muted);text-align:center;font-weight:600;border:1.5px dashed var(--line)}
+.aph img{width:100%;height:100%;object-fit:cover}.aph svg{width:30px;height:30px}
+.f .models .chip{height:34px;font-size:13px;padding:0 11px}
+.swt{position:relative;width:50px;height:30px;border-radius:15px;border:0;background:var(--tile);flex:none;margin-left:auto}
+.swt::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.swt.on{background:var(--acc)}.swt.on::after{left:23px}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--tile);border-radius:12px;padding:3px;margin-top:8px}
 .seg button{border:0;background:transparent;height:40px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
 .seg button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
@@ -234,6 +241,15 @@ let MODELS={};
 let P=[];
 let state='loading';  // loading | ready | error | noconfig
 const W={
+ adminT:['Admin','Админ'],staffLogin:['Xodimlar uchun kirish','Вход для сотрудников'],loginHint:['Faqat doʻkon xodimlari uchun','Только для сотрудников магазина'],email:['Email','Email'],pass:['Parol','Пароль'],login:['Kirish','Войти'],logout:['Chiqish','Выйти'],
+ badLogin:['Email yoki parol notoʻgʻri','Неверный email или пароль'],notAdmin:['Bu akkauntga admin huquqi berilmagan','У этого аккаунта нет прав админа'],loggedIn:['Admin rejimi yoqildi','Режим админа включён'],adminPanel:['Admin panel','Админ-панель'],
+ aProducts:['Mahsulotlar','Товары'],aOrders:['Buyurtmalar','Заявки'],addProd:['Yangi mahsulot','Новый товар'],editProd:['Mahsulotni tahrirlash','Редактировать товар'],hiddenL:['yashirilgan','скрыт'],
+ f_photo:['Rasm qoʻshish','Добавить фото'],f_photoCh:['Almashtirish uchun rasmga bosing','Нажмите на фото, чтобы заменить'],f_nameUz:['Nomi (oʻzbekcha)','Название (узб.)'],f_nameRu:['Nomi (ruscha)','Название (рус.)'],f_cat:['Boʻlim','Раздел'],
+ f_fits:['Qaysi mashinalarga mos','К каким машинам подходит'],f_fitsHint:['Hech biri tanlanmasa — barcha elektromobillarga','Ничего не выбрано — подходит ко всем'],f_sku:['Artikul','Артикул'],f_price:['Narx, soʻm','Цена, сум'],f_priceHint:['Boʻsh qoldirilsa — «narxi soʻrov boʻyicha»','Пусто — «цена по запросу»'],
+ f_av:['Mavjudlik','Наличие'],f_q:['Sifat','Качество'],f_new:['«YANGI» belgisi','Значок «NEW»'],f_active:['Katalogda koʻrsatish','Показывать в каталоге'],saveBtn:['Saqlash','Сохранить'],saving:['Kuting…','Подождите…'],savedOk:['Saqlandi','Сохранено'],
+ needNameUz:['Oʻzbekcha nomini yozing','Укажите название на узбекском'],saveErr:['Saqlanmadi. Qayta urinib koʻring','Не сохранилось. Попробуйте ещё раз'],q_o:['Original','Оригинал'],q_f:['1-sort','1-сорт'],q_a:['Analog','Аналог'],
+ st_new:['Yangi','Новая'],st_called:['Qoʻngʻiroq qilindi','Позвонили'],st_done:['Bajarildi','Выполнена'],st_cancelled:['Bekor qilindi','Отменена'],setStatus:['Holatni tanlang','Выберите статус'],noAOrders:['Hali buyurtma yoʻq','Заявок пока нет'],aEmptyP:['Mahsulot yoʻq. «Yangi mahsulot»ni bosing','Товаров нет. Нажмите «Новый товар»'],
+
  sub:['Elektromobil ehtiyot qismlari','Запчасти для электромобилей'],
  pickCar:['Mashinangizni tanlang','Выберите свою машину'],pickCarS:['Faqat mos keladigan detallar koʻrinadi','Покажем только подходящие детали'],
  myCar:['Mening mashinam','Моя машина'],change:['oʻzgartirish','изменить'],
@@ -301,11 +317,12 @@ async function loadAll(){
   const [shop,cars,prods]=await Promise.all([getJSON('shop?select=*&id=eq.1'),getJSON('cars?select=brand,model&order=brand.asc,sort.asc'),getJSON('products?select=*&is_active=eq.true&order=sort.asc,created_at.desc')]);
   if(shop[0]){const x=shop[0];Object.assign(SHOP,{name:x.name||SHOP.name,phone:x.phone||'',channel:x.channel||'',manager:x.manager||'',show_prices:x.show_prices!==false,addr:{uz:x.address_uz||'',ru:x.address_ru||x.address_uz||''},hours:{uz:x.hours_uz||'',ru:x.hours_ru||x.hours_uz||''}})}
   MODELS={};cars.forEach(c=>{(MODELS[c.brand]=MODELS[c.brand]||[]).push(c.model)});
-  P=prods.map(x=>({id:x.id,uz:x.name_uz,ru:x.name_ru||x.name_uz,cat:CATS[x.category]?x.category:'other',m:String(x.fits||'').split(',').map(v=>v.trim()).filter(Boolean),sku:x.sku||'',price:x.price,av:x.availability==='order'?'ord':(x.availability==='low'?'low':'ok'),q:x.quality,photo:x.photo_url||null,nw:x.is_new}));
+  P=prods.map(x=>({id:x.id,uz:x.name_uz,ru:x.name_ru||x.name_uz,cat:CATS[x.category]?x.category:'other',m:String(x.fits||'').split(',').map(v=>v.trim()).filter(Boolean),sku:x.sku||'',price:x.price,av:x.availability==='order'?'ord':(x.availability==='low'?'low':'ok'),q:x.quality,photo:photoUrl(x.photo_url),nw:x.is_new}));
   state='ready';
  }catch(e){state='error'}
  render();
 }
+function photoUrl(v){v=String(v||'').trim();if(!v)return null;if(/^https?:\/\//.test(v))return v;return SUPABASE_URL.replace(/\/+$/,'')+'/storage/v1/object/public/products/'+v.split('/').map(encodeURIComponent).join('/')}
 function stateBox(){
  if(state==='loading')return `<div class="empty" style="padding-top:50px">${t('loading')}</div>`;
  if(state==='noconfig')return `<div class="empty" style="padding-top:50px"><b>${t('cfgT')}</b>${t('cfgS')}</div>`;
@@ -327,7 +344,7 @@ function openSheet(html,bind){const bg=$('#sheetbg'),sh=$('#sheet');sh.innerHTML
 function closeSheet(){$('#sheetbg').hidden=$('#sheet').hidden=true}
 
 function header(){
- const back=view==='product';
+ const back=view==='product'||view==='aform';
  $('#hd').innerHTML=`${back?`<button class="ib" id="hback" aria-label="←">${I.back}</button>`:`<span class="logo">${SHOP.logo?`<img src="${SHOP.logo}" alt="">`:I.bolt}</span>`}
   <span class="nm"><b>${esc(SHOP.name)}</b><small>${t('sub')}</small></span>
   <button class="lb" id="lng" aria-label="Til / Язык"><span${lang==='uz'?' class="on"':''}>UZ</span><span${lang==='ru'?' class="on"':''}>RU</span></button>
@@ -339,8 +356,8 @@ function header(){
 }
 
 function tabs(){
- const T=[['home',t('home'),I.home],['catalog',t('catalog'),I.grid],['orders',t('orders'),I.bag],['contact',t('contact'),I.phone]];
- const act=view==='product'?(stack[stack.length-1]||'catalog'):view;
+ const T=[['home',t('home'),I.home],['catalog',t('catalog'),I.grid],['orders',t('orders'),I.bag],['contact',t('contact'),I.phone]];if(isAdmin)T.push(['admin',t('adminT'),I.shield]);$('#tabs').style.gridTemplateColumns=`repeat(${T.length},minmax(0,1fr))`;$('#tabs').classList.toggle('t5',T.length>4);
+ const act=view==='product'?(stack[stack.length-1]||'catalog'):view==='aform'?'admin':view;
  $('#tabs').innerHTML=T.map(([v,l,ic])=>`<button class="tab${act===v?' on':''}" data-t="${v}"${act===v?' aria-current="page"':''}>${ic}${v==='orders'&&orders.length?`<i>${orders.length}</i>`:''}<span>${l}</span></button>`).join('');
  $('#tabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{stack=[];go(b.dataset.t)});
 }
@@ -392,7 +409,7 @@ function catalog(){
 }
 
 function openProduct(id){cur=id;stack.push(view==='product'?stack[stack.length-1]:view);go('product')}
-function goBack(){const v=stack.pop()||'catalog';go(v)}
+function goBack(){if(view==='aform'){editing=null;stack=[];go('admin');return}const v=stack.pop()||'catalog';go(v)}
 
 function product(){
  const p=P.find(x=>x.id===cur);
@@ -492,17 +509,173 @@ function contact(){
    ${SHOP.hours[lang]?`<div class="row">${I.clock}<span>${esc(SHOP.hours[lang])}<small>${t('hours')}</small></span></div>`:''}
    ${SHOP.channel?`<button class="row" id="c3">${I.tg}<span>${esc(SHOP.channel)}<small>${t('chanS')}</small></span></button>`:''}
   </div>
-  <button class="btn full" id="c4" style="margin-top:14px;background:var(--sf);border:1px solid var(--line)">${I.plus}${t('reqPart')}</button></div>`;
+  <button class="btn full" id="c4" style="margin-top:14px;background:var(--sf);border:1px solid var(--line)">${I.plus}${t('reqPart')}</button>
+  <button class="btn full" id="c5" style="margin-top:18px;background:transparent;color:var(--muted);font-size:14px;height:40px">${isAdmin?t('adminPanel')+' ›':t('staffLogin')}</button></div>`;
  const c2=$('#c2');if(c2)c2.onclick=()=>openLink(tme(SHOP.manager));
  const c3=$('#c3');if(c3)c3.onclick=()=>openLink(tme(SHOP.channel));
  $('#c4').onclick=()=>orderSheet(null);
+ $('#c5').onclick=()=>{if(isAdmin){stack=[];go('admin')}else loginSheet()};
 }
+
+// ================= ADMIN =================
+let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem('cat-auth')||'null')}catch(e){AUTH=null}
+let isAdmin=false,aTab='p',aProds=[],aOrders=[],aLoad=false,editing=null;
+const BASE=()=>SUPABASE_URL.replace(/\/+$/,'');
+function saveAuth(a){AUTH=a;try{a?localStorage.setItem('cat-auth',JSON.stringify(a)):localStorage.removeItem('cat-auth')}catch(e){}}
+async function ensureToken(){
+ if(!AUTH)throw new Error('noauth');
+ if(Date.now()/1000<(AUTH.expires_at||0)-60)return;
+ const r=await fetch(BASE()+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:AUTH.refresh_token})});
+ if(!r.ok){logout(true);throw new Error('expired')}
+ saveAuth(await r.json());
+}
+async function aFetch(path,opts={}){
+ await ensureToken();
+ const h={apikey:SUPABASE_KEY,Authorization:'Bearer '+AUTH.access_token,...(opts.headers||{})};
+ if(!(opts.body instanceof Blob)&&!h['Content-Type'])h['Content-Type']='application/json';
+ const r=await fetch(BASE()+path,{...opts,headers:h});
+ if(r.status===401){logout(true);throw new Error('401')}
+ return r;
+}
+async function checkAdmin(){
+ try{const r=await aFetch('/rest/v1/rpc/is_admin',{method:'POST',body:'{}'});isAdmin=r.ok&&(await r.json())===true}catch(e){isAdmin=false}
+ return isAdmin;
+}
+function logout(silent){saveAuth(null);isAdmin=false;aProds=[];aOrders=[];if(['admin','aform'].includes(view)){stack=[];view='contact'}render();if(!silent)toast(t('logout'))}
+function loginSheet(){
+ const f={e:'',p:''};
+ openSheet(`<h3>${t('staffLogin')}</h3><p>${t('loginHint')}</p><div class="f">
+  <label for="le">${t('email')}</label><input id="le" type="email" autocomplete="username" inputmode="email">
+  <label for="lp">${t('pass')}</label><input id="lp" type="password" autocomplete="current-password"></div>
+  <button class="btn pri full" id="lgo" style="margin-top:16px">${t('login')}</button>`,()=>{
+  $('#le').oninput=e=>f.e=e.target.value.trim();$('#lp').oninput=e=>f.p=e.target.value;
+  $('#lgo').onclick=async()=>{
+   const b=$('#lgo');b.disabled=true;b.textContent=t('saving');
+   try{
+    const r=await fetch(BASE()+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:f.e,password:f.p})});
+    if(!r.ok)throw new Error('bad');
+    saveAuth(await r.json());
+    if(!(await checkAdmin())){saveAuth(null);throw new Error('notadmin')}
+    closeSheet();toast(t('loggedIn'));stack=[];loadAdmin();go('admin');
+   }catch(e){b.disabled=false;b.textContent=t('login');toast(e.message==='notadmin'?t('notAdmin'):t('badLogin'))}
+  };
+ });
+}
+async function loadAdmin(){
+ aLoad=true;if(view==='admin')render();
+ try{
+  const [p,o]=await Promise.all([aFetch('/rest/v1/products?select=*&order=created_at.desc').then(r=>r.json()),aFetch('/rest/v1/orders?select=*&order=created_at.desc&limit=200').then(r=>r.json())]);
+  aProds=Array.isArray(p)?p:[];aOrders=Array.isArray(o)?o:[];
+ }catch(e){toast(t('errT'))}
+ aLoad=false;if(view==='admin')render();
+}
+const STL={new:'st_new',called:'st_called',done:'st_done',cancelled:'st_cancelled'};
+function adminV(){
+ if(!isAdmin){scr.innerHTML='';go('contact');return}
+ const pr=x=>x.price!=null?num(x.price)+' '+t('cur'):t('ask');
+ const newCount=aOrders.filter(o=>o.status==='new').length;
+ scr.innerHTML=`<div class="pad">
+  <div class="seg" style="margin-top:4px"><button data-at="p"${aTab==='p'?' class="on"':''}>${t('aProducts')} · ${aProds.length}</button><button data-at="o"${aTab==='o'?' class="on"':''}>${t('aOrders')}${newCount?` · ${newCount} ${t('st_new').toLowerCase()}`:''}</button></div>
+  ${aLoad?`<div class="empty">${t('loading')}</div>`:aTab==='p'?`
+   <button class="btn pri full" id="anew" style="margin-top:12px">${I.plus}${t('addProd')}</button>
+   ${aProds.length?`<div class="card">${aProds.map(x=>{const p={cat:CATS[x.category]?x.category:'other',photo:photoUrl(x.photo_url)};return `<button class="row" data-ep="${x.id}" style="${x.is_active?'':'opacity:.5'}"><span class="th" style="width:48px;height:48px;border-radius:10px;display:grid;place-items:center;overflow:hidden;flex:none;${artBg(p)}">${art(p)}</span><span style="flex:1"><b style="display:block;font-weight:600">${esc(x.name_uz)}</b><small>${esc(x.fits||t('universal'))} · ${pr(x)}${x.is_active?'':' · '+t('hiddenL')}</small></span>${I.chev.replace('<svg','<svg style="color:var(--muted)"')}</button>`}).join('')}</div>`:`<div class="empty">${t('aEmptyP')}</div>`}`
+  :`${aOrders.length?`<div class="card">${aOrders.map(o=>`<div class="ord" style="align-items:flex-start"><span class="tx"><b>${esc(o.customer_name)} · <a href="tel:${esc(String(o.phone).replace(/[^\d+]/g,''))}" style="color:var(--acc)">${esc(o.phone)}</a></b>
+    <small style="display:block">${o.product_name?esc(o.product_name)+' × '+o.qty:t('partReq')}${o.car?' · '+esc(o.car):''}</small>${o.note?`<small style="display:block;color:var(--ink)">${esc(o.note)}</small>`:''}<small style="display:block">${esc(dshortL(o.created_at))}</small></span>
+    <button class="st" data-os="${o.id}" style="border:0;${o.status==='new'?'':o.status==='done'?'background:var(--okb);color:var(--ok)':'background:var(--tile);color:var(--muted)'}">${t(STL[o.status]||'st_new')}</button></div>`).join('')}</div>`:`<div class="empty">${t('noAOrders')}</div>`}`}
+  <button class="btn full" id="aref" style="margin-top:12px;background:var(--sf);border:1px solid var(--line)">${t('retry')}</button>
+  <button class="btn full" id="aout" style="margin-top:8px;background:transparent;color:var(--muted)">${t('logout')}</button></div>`;
+ scr.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{aTab=b.dataset.at;adminV()});
+ const n=$('#anew');if(n)n.onclick=()=>openForm(null);
+ scr.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>openForm(aProds.find(x=>x.id===+b.dataset.ep)));
+ scr.querySelectorAll('[data-os]').forEach(b=>b.onclick=()=>statusSheet(aOrders.find(x=>x.id===+b.dataset.os)));
+ $('#aref').onclick=loadAdmin;$('#aout').onclick=()=>logout();
+}
+const dshortL=iso=>{const d=new Date(iso);return (lang==='uz'?d.getDate()+' '+['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'][d.getMonth()]:d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}).replace('.',''))+', '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})};
+function statusSheet(o){
+ openSheet(`<h3>${t('setStatus')}</h3><p>${esc(o.customer_name)} · ${esc(o.phone)}</p>
+  ${Object.keys(STL).map(s=>`<button class="row" data-s="${s}" style="font-weight:${s===o.status?700:400}">${t(STL[s])}${s===o.status?' ✓':''}</button>`).join('')}`,()=>{
+  $('#sheet').querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{
+   try{const r=await aFetch('/rest/v1/orders?id=eq.'+o.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:b.dataset.s})});if(!r.ok)throw 0;o.status=b.dataset.s;closeSheet();adminV()}catch(e){toast(t('saveErr'))}
+  });
+ });
+}
+function openForm(x){
+ editing=x?{...x,_fits:String(x.fits||'').split(',').map(v=>v.trim()).filter(Boolean),price:x.price??''}
+  :{name_uz:'',name_ru:'',category:'other',_fits:car?[car]:[],sku:'',price:'',availability:'ok',quality:'original',photo_url:'',is_new:true,is_active:true};
+ stack.push('admin');go('aform');
+}
+async function resizeImg(file){
+ const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+ const s=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+ c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+ return {blob,url:URL.createObjectURL(blob)};
+}
+function aformV(){
+ const e=editing;if(!e){go('admin');return}
+ const prev=e._preview||photoUrl(e.photo_url);
+ const seg=(k,opts)=>`<div class="seg" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([v,l])=>`<button data-${k}="${v}"${e[k]===v?' class="on"':''}>${l}</button>`).join('')}</div>`;
+ scr.innerHTML=`<div class="pad f">
+  <label class="aph" style="${prev?'':`background:var(--tile)`}">${prev?`<img src="${esc(prev)}" alt="">`:`<span>${I.plus}<br>${t('f_photo')}</span>`}<input type="file" accept="image/*" id="fph" hidden></label>
+  ${prev?`<div class="meta" style="text-align:center;margin-top:6px">${t('f_photoCh')}</div>`:''}
+  <label for="fnu">${t('f_nameUz')} *</label><input id="fnu" value="${esc(e.name_uz)}">
+  <label for="fnr">${t('f_nameRu')}</label><input id="fnr" value="${esc(e.name_ru||'')}">
+  <label>${t('f_cat')}</label><div class="models">${Object.keys(CATS).map(k=>`<button class="chip${e.category===k?' on':''}" data-cat="${k}">${cn(k)}</button>`).join('')}</div>
+  <label>${t('f_fits')}</label>
+  ${Object.entries(MODELS).map(([b,ms])=>`<div class="gl" style="margin-top:6px">${esc(b)}</div><div class="models">${ms.map(m=>{const v=b+' '+m;return `<button class="chip${e._fits.includes(v)?' on':''}" data-fit="${esc(v)}">${esc(m)}</button>`}).join('')}</div>`).join('')}
+  <div class="meta" style="margin-top:6px;font-size:13px">${t('f_fitsHint')}</div>
+  <label for="fsk">${t('f_sku')}</label><input id="fsk" value="${esc(e.sku||'')}" autocapitalize="characters">
+  <label for="fpr">${t('f_price')}</label><input id="fpr" value="${esc(e.price)}" inputmode="numeric" placeholder="${t('ask')}">
+  <div class="meta" style="margin-top:6px;font-size:13px">${t('f_priceHint')}</div>
+  <label>${t('f_av')}</label>${seg('availability',[['ok',t('ok')],['low',t('low')],['order',t('ord')]])}
+  <label>${t('f_q')}</label>${seg('quality',[['original',t('q_o')],['first',t('q_f')],['analog',t('q_a')]])}
+  <div class="card" style="margin-top:14px"><div class="row"><span>${t('f_new')}</span><button class="swt${e.is_new?' on':''}" id="fnw" aria-label="${t('f_new')}"></button></div>
+   <div class="row"><span>${t('f_active')}</span><button class="swt${e.is_active?' on':''}" id="fac" aria-label="${t('f_active')}"></button></div></div>
+  <div style="height:10px"></div></div>`;
+ $('#foot').innerHTML=`<button class="btn pri" id="fsave">${t('saveBtn')}</button>`;
+ $('#fph').onchange=async ev=>{const fl=ev.target.files[0];if(!fl)return;try{const r=await resizeImg(fl);e._blob=r.blob;e._preview=r.url;aformV()}catch(er){toast(t('saveErr'))}};
+ $('#fnu').oninput=ev=>{e.name_uz=ev.target.value;ev.target.classList.remove('err')};
+ $('#fnr').oninput=ev=>e.name_ru=ev.target.value;
+ $('#fsk').oninput=ev=>e.sku=ev.target.value;
+ $('#fpr').oninput=ev=>e.price=ev.target.value.replace(/[^\d]/g,'');
+ scr.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{e.category=b.dataset.cat;aformV()});
+ scr.querySelectorAll('[data-fit]').forEach(b=>b.onclick=()=>{const v=b.dataset.fit;e._fits=e._fits.includes(v)?e._fits.filter(x=>x!==v):[...e._fits,v];b.classList.toggle('on')});
+ scr.querySelectorAll('[data-availability]').forEach(b=>b.onclick=()=>{e.availability=b.dataset.availability;aformV()});
+ scr.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>{e.quality=b.dataset.quality;aformV()});
+ $('#fnw').onclick=()=>{e.is_new=!e.is_new;$('#fnw').classList.toggle('on')};
+ $('#fac').onclick=()=>{e.is_active=!e.is_active;$('#fac').classList.toggle('on')};
+ $('#fsave').onclick=saveProduct;
+}
+async function saveProduct(){
+ const e=editing;
+ if(!String(e.name_uz).trim()){$('#fnu').classList.add('err');$('#fnu').scrollIntoView({block:'center'});toast(t('needNameUz'));return}
+ const b=$('#fsave');b.disabled=true;b.textContent=t('saving');
+ try{
+  let photo=e.photo_url||null;
+  if(e._blob){
+   const name=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+   const r=await aFetch('/storage/v1/object/products/'+name,{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'false'},body:e._blob});
+   if(!r.ok)throw new Error('upload');photo=name;
+  }
+  const body={name_uz:e.name_uz.trim(),name_ru:String(e.name_ru||'').trim()||null,category:e.category,fits:e._fits.join(', '),sku:String(e.sku||'').trim()||null,
+   price:e.price===''?null:+e.price,availability:e.availability,quality:e.quality,photo_url:photo,is_new:!!e.is_new,is_active:!!e.is_active};
+  const r=e.id?await aFetch('/rest/v1/products?id=eq.'+e.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})
+   :await aFetch('/rest/v1/products',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('save');
+  editing=null;stack=[];toast(t('savedOk'));haptic('success');
+  await Promise.all([loadAdmin(),reloadPublic()]);go('admin');
+ }catch(er){b.disabled=false;b.textContent=t('saveBtn');haptic('error');toast(t('saveErr'))}
+}
+async function reloadPublic(){const v=view;await loadAll();view=v}
+// ================= /ADMIN =================
 
 function go(v){const same=v===view;view=v;if(!same)scr.scrollTop=0;render()}
 function render(){
  header();
- $('#foot').hidden=view!=='product';
- ({home,catalog,product,orders:ordersV,contact})[view]();
+ $('#foot').hidden=!['product','aform'].includes(view);
+ $('#tabs').hidden=view==='aform';
+ ({home,catalog,product,orders:ordersV,contact,admin:adminV,aform:aformV})[view]();
  tabs();
 }
 
@@ -512,13 +685,13 @@ function initTG(){
  document.body.classList.add('tg');
  let saved=null;try{saved=localStorage.getItem('cat-theme')}catch(e){}
  if(!saved&&TG.colorScheme){theme=TG.colorScheme;applyTheme()}
- try{TG.BackButton.onClick(()=>{if(view==='product')goBack()})}catch(e){}
+ try{TG.BackButton.onClick(()=>{if(view==='product'||view==='aform')goBack()})}catch(e){}
  render();
 }
 window.__tgInit=initTG;
 render();
 initTG();
-loadAll();
+loadAll().then(()=>{if(AUTH)checkAdmin().then(ok=>{if(ok){render();loadAdmin()}})});
 }
 </script>
 </body>
