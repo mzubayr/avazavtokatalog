@@ -721,6 +721,15 @@ function initTG(){
  render();
 }
 window.__tgInit=initTG;
+// ---- klaviatura: Enter → keyingi maydon / yopish; bo'sh joyga bosish → yopish ----
+const fieldsIn=el=>{const box=el.closest('.sheet,.scr')||document;return [...box.querySelectorAll('input:not([type=file]):not([type=search]):not([hidden]),textarea')].filter(x=>x.offsetParent!==null)};
+function hideKb(){const a=document.activeElement;if(a&&a.matches&&a.matches('input,textarea'))a.blur();try{TG&&TG.hideKeyboard&&TG.hideKeyboard()}catch(e){}}
+document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches||!el.matches('input:not([type=file]),textarea'))return;if(el.type==='search'){el.setAttribute('enterkeyhint','search');return}const f=fieldsIn(el),i=f.indexOf(el);el.setAttribute('enterkeyhint',i>=0&&i<f.length-1?'next':'done')});
+document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||e.isComposing||!el.matches||!el.matches('input:not([type=search]):not([type=file]),textarea'))return;e.preventDefault();const f=fieldsIn(el),i=f.indexOf(el);if(i>=0&&i<f.length-1)f[i+1].focus();else hideKb()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('input,textarea,select,label,button,a'))hideKb()},true);
+let kbY=null;document.addEventListener('touchstart',e=>{kbY=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchmove',e=>{if(kbY!=null&&Math.abs(e.touches[0].clientY-kbY)>24&&!e.target.closest('input,textarea')){hideKb();kbY=null}},{passive:true});
+
 render();
 initTG();
 loadAll().then(()=>{if(AUTH)checkAdmin().then(ok=>{if(ok){render();loadAdmin()}})});
