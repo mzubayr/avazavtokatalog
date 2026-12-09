@@ -177,6 +177,11 @@ body.tg{background:var(--bg)}
 .tgmsg .bub{background:#182533;color:#e9eef3;border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:14px;line-height:1.45;white-space:pre-line}
 .tgmsg .lbl{font-size:12px;color:#7d8e9e;margin-bottom:8px}
 .toast{position:absolute;left:16px;right:16px;bottom:96px;background:var(--toast);color:var(--toasti);border-radius:12px;padding:12px 14px;font-size:14px;font-weight:500;z-index:6}
+.ord2{padding:12px 0;border-bottom:1px solid var(--line)}.ord2:last-child{border-bottom:0}.ord2.off{opacity:.55}
+.ord2t{display:flex;gap:12px;align-items:center}.ord2t .tx{flex:1}.ord2t b{display:block;font-size:15px;line-height:1.25}.ord2t small{color:var(--muted);font-size:13px}
+.ord2b{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding-left:64px}
+.cbtn{height:34px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:#e5413b;font-weight:600;font-size:14px}
+.acts2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .ord{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .ord:last-child{border-bottom:0}
 .ord .tx{flex:1}.ord b{display:block;font-size:15px;line-height:1.25}.ord small{color:var(--muted);font-size:13px}
@@ -241,6 +246,9 @@ let MODELS={};
 let P=[];
 let state='loading';  // loading | ready | error | noconfig
 const W={
+ cancel:['Bekor qilish','Отменить'],cancelQ:['Arizani bekor qilasizmi?','Отменить заявку?'],cancelS:['Menejer bu ariza bekor qilinganini koʻradi','Менеджер увидит, что заявка отменена'],yesCancel:['Ha, bekor qilish','Да, отменить'],noBtn:['Yoʻq','Нет'],
+ cancelledT:['Ariza bekor qilindi','Заявка отменена'],cantCancel:['Bekor qilib boʻlmadi: menejer arizani allaqachon koʻrib chiqqan','Не удалось отменить: менеджер уже взял заявку'],
+ cst_called:['Menejer bogʻlandi','Менеджер связался'],cst_done:['Bajarildi','Выполнена'],cst_cancelled:['Bekor qilingan','Отменена'],
  adminT:['Admin','Админ'],staffLogin:['Xodimlar uchun kirish','Вход для сотрудников'],loginHint:['Faqat doʻkon xodimlari uchun','Только для сотрудников магазина'],email:['Email','Email'],pass:['Parol','Пароль'],login:['Kirish','Войти'],logout:['Chiqish','Выйти'],
  badLogin:['Email yoki parol notoʻgʻri','Неверный email или пароль'],notAdmin:['Bu akkauntga admin huquqi berilmagan','У этого аккаунта нет прав админа'],loggedIn:['Admin rejimi yoqildi','Режим админа включён'],adminPanel:['Admin panel','Админ-панель'],
  aProducts:['Mahsulotlar','Товары'],aOrders:['Buyurtmalar','Заявки'],addProd:['Yangi mahsulot','Новый товар'],editProd:['Mahsulotni tahrirlash','Редактировать товар'],hiddenL:['yashirilgan','скрыт'],
@@ -358,7 +366,7 @@ function header(){
 function tabs(){
  const T=[['home',t('home'),I.home],['catalog',t('catalog'),I.grid],['orders',t('orders'),I.bag],['contact',t('contact'),I.phone]];if(isAdmin)T.push(['admin',t('adminT'),I.shield]);$('#tabs').style.gridTemplateColumns=`repeat(${T.length},minmax(0,1fr))`;$('#tabs').classList.toggle('t5',T.length>4);
  const act=view==='product'?(stack[stack.length-1]||'catalog'):view==='aform'?'admin':view;
- $('#tabs').innerHTML=T.map(([v,l,ic])=>`<button class="tab${act===v?' on':''}" data-t="${v}"${act===v?' aria-current="page"':''}>${ic}${v==='orders'&&orders.length?`<i>${orders.length}</i>`:''}<span>${l}</span></button>`).join('');
+ $('#tabs').innerHTML=T.map(([v,l,ic])=>`<button class="tab${act===v?' on':''}" data-t="${v}"${act===v?' aria-current="page"':''}>${ic}${v==='orders'&&orders.filter(o=>!['done','cancelled'].includes(o.st)).length?`<i>${orders.filter(o=>!['done','cancelled'].includes(o.st)).length}</i>`:''}<span>${l}</span></button>`).join('');
  $('#tabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{stack=[];go(b.dataset.t)});
 }
 
@@ -464,9 +472,10 @@ function orderSheet(p){
    orderSheet.nm=f.name;orderSheet.ph=f.phone;try{localStorage.setItem('cat-me',JSON.stringify({n:f.name,p:f.phone}))}catch(e){}
    const o={p,qty:f.qty,note:f.note.trim(),name:f.name.trim(),phone:f.phone.trim(),car,at:hm()};
    const btn=$('#snd');btn.disabled=true;btn.textContent=t('sending');
-   const body={product_id:p?p.id:null,product_name:p?`${p.uz}${p.sku?' ('+p.sku+')':''}`:null,qty:p?f.qty:1,customer_name:o.name.slice(0,80),phone:o.phone.slice(0,30),car:car||null,note:o.note.slice(0,1000)||null,tg_user_id:u?u.id:null};
+   const tok=newToken();
+   const body={cancel_token:tok,product_id:p?p.id:null,product_name:p?`${p.uz}${p.sku?' ('+p.sku+')':''}`:null,qty:p?f.qty:1,customer_name:o.name.slice(0,80),phone:o.phone.slice(0,30),car:car||null,note:o.note.slice(0,1000)||null,tg_user_id:u?u.id:null};
    fetch(API()+'orders',{method:'POST',headers:{...hdrs(),Prefer:'return=minimal'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw new Error(r.status);
-    orders.unshift({pid:p?p.id:null,pname:p?{uz:p.uz,ru:p.ru}:null,cat:p?p.cat:null,qty:o.qty,note:o.note,at:o.at});
+    orders.unshift({tok,st:'new',pid:p?p.id:null,pname:p?{uz:p.uz,ru:p.ru}:null,cat:p?p.cat:null,qty:o.qty,note:o.note,at:o.at});
     try{localStorage.setItem('cat-orders',JSON.stringify(orders.slice(0,30)))}catch(e){}
     haptic('success');sent(o)}).catch(()=>{btn.disabled=false;btn.textContent=t('send');haptic('error');toast(t('sendErr'))});
   }});
@@ -486,13 +495,34 @@ function sent(o){
   <button class="btn pri full" id="okb" style="margin-top:16px">${t('okBtn')}</button>`,()=>{$('#okb').onclick=()=>{closeSheet();render()}});
 }
 
+function newToken(){try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}const b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`}
+function saveOrders(){try{localStorage.setItem('cat-orders',JSON.stringify(orders.slice(0,30)))}catch(e){}}
+async function rpc(fn,args){const r=await fetch(API()+'rpc/'+fn,{method:'POST',headers:hdrs(),body:JSON.stringify(args)});if(!r.ok)throw new Error(r.status);return r.json()}
+let stSynced=0;
+async function syncStatuses(){
+ const toks=orders.filter(o=>o.tok).map(o=>o.tok);if(!toks.length||!SUPABASE_URL)return;
+ try{const rows=await rpc('my_order_status',{p_tokens:toks});let ch=false;rows.forEach(r=>{const o=orders.find(x=>x.tok===r.token);if(o&&o.st!==r.status){o.st=r.status;ch=true}});stSynced=Date.now();if(ch){saveOrders();if(view==='orders')ordersV()}}catch(e){}
+}
+function cancelSheet(o){
+ openSheet(`<h3>${t('cancelQ')}</h3><p>${t('cancelS')}</p><div class="acts2"><button class="btn" id="cn" style="background:var(--tile)">${t('noBtn')}</button><button class="btn" id="cy" style="background:#e5413b;color:#fff">${t('yesCancel')}</button></div>`,()=>{
+  $('#cn').onclick=closeSheet;
+  $('#cy').onclick=async()=>{const b=$('#cy');b.disabled=true;
+   try{const ok=await rpc('cancel_my_order',{p_token:o.tok});closeSheet();
+    if(ok){o.st='cancelled';saveOrders();haptic('success');toast(t('cancelledT'))}else{toast(t('cantCancel'));await syncStatuses()}
+    ordersV()}catch(e){b.disabled=false;toast(t('sendErr'))}};
+ });
+}
 function ordersV(){
  const nm=o=>o.pname?(lang==='uz'?o.pname.uz:o.pname.ru):t('partReq');
  const th=o=>o.cat&&CATS[o.cat]?`<span class="th" style="background:color-mix(in srgb,${CATS[o.cat].c} 13%,var(--tile));color:${CATS[o.cat].c}">${CATS[o.cat].i}</span>`:`<span class="th" style="background:var(--tile);color:var(--muted)">${I.search}</span>`;
- scr.innerHTML=`<div class="pad">${orders.length?`<div class="card">${orders.map(o=>`<div class="ord"><span class="mini" style="padding:0;border:0;background:transparent">${th(o)}</span>
-   <span class="tx"><b>${esc(nm(o))}</b><small>${o.pname?`${o.qty} × · `:esc(o.note)+' · '}${esc(o.at)}</small></span><span class="st">${t('stNew')}</span></div>`).join('')}</div>`
+ const chip=o=>{const s=o.st||'new';const cls=s==='done'?'background:var(--okb);color:var(--ok)':s==='cancelled'?'background:var(--tile);color:var(--muted)':s==='called'?'background:var(--lowb);color:var(--low)':'';return `<span class="st" style="${cls}">${s==='new'?t('stNew'):t('cst_'+s)}</span>`};
+ scr.innerHTML=`<div class="pad">${orders.length?`<div class="card">${orders.map((o,i)=>`<div class="ord2${o.st==='cancelled'?' off':''}">
+   <div class="ord2t"><span class="mini" style="padding:0;border:0;background:transparent">${th(o)}</span><span class="tx"><b>${esc(nm(o))}</b><small>${o.pname?`${o.qty} × · `:''}${o.note?esc(o.note)+' · ':''}${esc(o.at)}</small></span></div>
+   <div class="ord2b">${chip(o)}${o.tok&&(o.st||'new')==='new'?`<button class="cbtn" data-cx="${i}">${t('cancel')}</button>`:''}</div></div>`).join('')}</div>`
   :`<div class="empty" style="padding-top:60px"><b>${t('noOrders')}</b>${t('noOrdersS')}</div><button class="btn pri full" id="toCat">${t('catalog')}</button>`}</div>`;
  const b=$('#toCat');if(b)b.onclick=()=>go('catalog');
+ scr.querySelectorAll('[data-cx]').forEach(x=>x.onclick=()=>cancelSheet(orders[+x.dataset.cx]));
+ if(Date.now()-stSynced>15000)syncStatuses();
 }
 
 function openLink(u){if(!u)return;try{if(TG&&/^https:\/\/t\.me\//.test(u)){TG.openTelegramLink(u);return}}catch(e){}window.open(u,'_blank')}
