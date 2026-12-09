@@ -262,6 +262,9 @@ let MODELS={};
 let P=[];
 let state='loading';  // loading | ready | error | noconfig
 const W={
+ delProd:['Mahsulotni oʻchirish','Удалить товар'],delQ:['Mahsulot butunlay oʻchirilsinmi?','Удалить товар навсегда?'],
+ delS:['Katalogdan va bazadan oʻchadi, rasmi ham. Vaqtincha yashirish uchun «Katalogda koʻrsatish»ni oʻchiring.','Товар и фото удалятся из каталога и базы. Чтобы скрыть временно, выключите «Показывать в каталоге».'],
+ yesDel:['Ha, oʻchirish','Да, удалить'],deletedT:['Mahsulot oʻchirildi','Товар удалён'],editL:['Tahrirlash','Изменить'],
  schemaT:['Mashinada tanlang','Выберите на машине'],schemaS:['Nuqtaga bosing — oʻsha joydagi detallar chiqadi','Нажмите на точку — покажем детали для этого места'],
  z_front:['Old qism','Перед'],z_rear:['Orqa qism','Зад'],z_side:['Kuzov va eshiklar','Кузов и двери'],z_wheel:['Gʻildirak va tormoz','Колёса и тормоза'],z_interior:['Salon','Салон'],z_under:['Batareya va elektrika','Батарея и электрика'],
  zoneL:['Mashinadagi joyi','Место на машине'],zoneAuto:['Avto','Авто'],zoneHint:['«Avto» — boʻlimga qarab aniqlanadi','«Авто» — определяется по разделу'],
@@ -478,6 +481,7 @@ function product(){
  const p=P.find(x=>x.id===cur);
  scr.innerHTML=`<div class="pad">
   <div class="hero" style="${artBg(p)}">${art(p)}${p.nw?`<span class="new">${t('newL')}</span>`:''}</div>
+  ${isAdmin?`<button class="btn full" id="aedit" style="margin-top:12px;height:44px;background:var(--sf);border:1px dashed var(--acc);color:var(--acc)">✏️ ${t('editL')} · ${t('adminT')}</button>`:''}
   <h2 class="pt">${esc(pn(p))}</h2>
   <div class="meta">${t('art')}: ${esc(p.sku)} · ${cn(p.cat)}</div>
   <div class="prbox"><div>${showP(p)?`<b>${num(p.price)} ${t('cur')}</b>`:`<b class="ask">${t('ask')}</b>`}</div>${avb(p)}</div>
@@ -487,6 +491,7 @@ function product(){
   <div style="height:12px"></div></div>`;
  $('#foot').innerHTML=`<button class="btn sec" id="callb" aria-label="${t('call')}">${I.phone}</button><button class="btn pri" id="ordb">${t('order')}</button>`;
  $('#callb').onclick=callShop;
+ const ae=$('#aedit');if(ae)ae.onclick=()=>adminEdit(p.id);
  $('#ordb').onclick=()=>orderSheet(p);
 }
 
@@ -720,6 +725,7 @@ function aformV(){
   <label>${t('f_q')}</label>${seg('quality',[['original',t('q_o')],['first',t('q_f')],['analog',t('q_a')]])}
   <div class="card" style="margin-top:14px"><div class="row"><span>${t('f_new')}</span><button class="swt${e.is_new?' on':''}" id="fnw" aria-label="${t('f_new')}"></button></div>
    <div class="row"><span>${t('f_active')}</span><button class="swt${e.is_active?' on':''}" id="fac" aria-label="${t('f_active')}"></button></div></div>
+  ${e.id?`<button class="btn full" id="fdel" style="margin-top:16px;background:transparent;border:1px solid #e5413b;color:#e5413b">${t('delProd')}</button>`:''}
   <div style="height:10px"></div></div>`;
  $('#foot').innerHTML=`<button class="btn pri" id="fsave">${t('saveBtn')}</button>`;
  $('#fph').onchange=async ev=>{const fl=ev.target.files[0];if(!fl)return;try{const r=await resizeImg(fl);e._blob=r.blob;e._preview=r.url;aformV()}catch(er){toast(t('saveErr'))}};
@@ -735,6 +741,7 @@ function aformV(){
  $('#fnw').onclick=()=>{e.is_new=!e.is_new;$('#fnw').classList.toggle('on')};
  $('#fac').onclick=()=>{e.is_active=!e.is_active;$('#fac').classList.toggle('on')};
  $('#fsave').onclick=saveProduct;
+ const fd=$('#fdel');if(fd)fd.onclick=delSheet;
 }
 async function saveProduct(){
  const e=editing;
@@ -755,6 +762,26 @@ async function saveProduct(){
   editing=null;stack=[];toast(t('savedOk'));haptic('success');
   await Promise.all([loadAdmin(),reloadPublic()]);go('admin');
  }catch(er){b.disabled=false;b.textContent=t('saveBtn');haptic('error');toast(t('saveErr'))}
+}
+function delSheet(){
+ const e=editing;
+ openSheet(`<h3>${t('delQ')}</h3><p>${esc(e.name_uz)} — ${t('delS')}</p><div class="acts2"><button class="btn" id="dn" style="background:var(--tile)">${t('noBtn')}</button><button class="btn" id="dy" style="background:#e5413b;color:#fff">${t('yesDel')}</button></div>`,()=>{
+  $('#dn').onclick=closeSheet;
+  $('#dy').onclick=async()=>{const b=$('#dy');b.disabled=true;
+   try{
+    const r=await aFetch('/rest/v1/products?id=eq.'+e.id,{method:'DELETE',headers:{Prefer:'return=minimal'}});
+    if(!r.ok)throw new Error('del');
+    const ph=String(e.photo_url||'').trim();
+    if(ph&&!/^https?:/.test(ph)){try{await aFetch('/storage/v1/object/products/'+ph.split('/').map(encodeURIComponent).join('/'),{method:'DELETE'})}catch(x){}}
+    closeSheet();editing=null;stack=[];haptic('success');toast(t('deletedT'));
+    await Promise.all([loadAdmin(),reloadPublic()]);go('admin');
+   }catch(x){b.disabled=false;closeSheet();toast(t('saveErr'))}};
+ });
+}
+async function adminEdit(id){
+ let x=aProds.find(v=>v.id===id);
+ if(!x){await loadAdmin();x=aProds.find(v=>v.id===id)}
+ if(x)openForm(x);else toast(t('errT'));
 }
 async function reloadPublic(){const v=view;await loadAll();view=v}
 // ================= /ADMIN =================
