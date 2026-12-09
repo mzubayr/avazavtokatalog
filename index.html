@@ -246,6 +246,7 @@ let MODELS={};
 let P=[];
 let state='loading';  // loading | ready | error | noconfig
 const W={
+ removeL:['Oʻchirish','Удалить'],removedT:['Roʻyxatdan oʻchirildi','Удалено из списка'],
  cancel:['Bekor qilish','Отменить'],cancelQ:['Arizani bekor qilasizmi?','Отменить заявку?'],cancelS:['Menejer bu ariza bekor qilinganini koʻradi','Менеджер увидит, что заявка отменена'],yesCancel:['Ha, bekor qilish','Да, отменить'],noBtn:['Yoʻq','Нет'],
  cancelledT:['Ariza bekor qilindi','Заявка отменена'],cantCancel:['Bekor qilib boʻlmadi: menejer arizani allaqachon koʻrib chiqqan','Не удалось отменить: менеджер уже взял заявку'],
  cst_called:['Menejer bogʻlandi','Менеджер связался'],cst_done:['Bajarildi','Выполнена'],cst_cancelled:['Bekor qilingan','Отменена'],
@@ -508,7 +509,7 @@ function cancelSheet(o){
   $('#cn').onclick=closeSheet;
   $('#cy').onclick=async()=>{const b=$('#cy');b.disabled=true;
    try{const ok=await rpc('cancel_my_order',{p_token:o.tok});closeSheet();
-    if(ok){o.st='cancelled';saveOrders();haptic('success');toast(t('cancelledT'))}else{toast(t('cantCancel'));await syncStatuses()}
+    if(ok){const i=orders.indexOf(o);if(i>=0)orders.splice(i,1);saveOrders();haptic('success');toast(t('cancelledT'));tabs()}else{toast(t('cantCancel'));await syncStatuses()}
     ordersV()}catch(e){b.disabled=false;toast(t('sendErr'))}};
  });
 }
@@ -518,10 +519,11 @@ function ordersV(){
  const chip=o=>{const s=o.st||'new';const cls=s==='done'?'background:var(--okb);color:var(--ok)':s==='cancelled'?'background:var(--tile);color:var(--muted)':s==='called'?'background:var(--lowb);color:var(--low)':'';return `<span class="st" style="${cls}">${s==='new'?t('stNew'):t('cst_'+s)}</span>`};
  scr.innerHTML=`<div class="pad">${orders.length?`<div class="card">${orders.map((o,i)=>`<div class="ord2${o.st==='cancelled'?' off':''}">
    <div class="ord2t"><span class="mini" style="padding:0;border:0;background:transparent">${th(o)}</span><span class="tx"><b>${esc(nm(o))}</b><small>${o.pname?`${o.qty} × · `:''}${o.note?esc(o.note)+' · ':''}${esc(o.at)}</small></span></div>
-   <div class="ord2b">${chip(o)}${o.tok&&(o.st||'new')==='new'?`<button class="cbtn" data-cx="${i}">${t('cancel')}</button>`:''}</div></div>`).join('')}</div>`
+   <div class="ord2b">${chip(o)}${o.tok&&(o.st||'new')==='new'?`<button class="cbtn" data-cx="${i}">${t('cancel')}</button>`:`<button class="cbtn" data-rm="${i}" style="color:var(--muted)">${t('removeL')}</button>`}</div></div>`).join('')}</div>`
   :`<div class="empty" style="padding-top:60px"><b>${t('noOrders')}</b>${t('noOrdersS')}</div><button class="btn pri full" id="toCat">${t('catalog')}</button>`}</div>`;
  const b=$('#toCat');if(b)b.onclick=()=>go('catalog');
  scr.querySelectorAll('[data-cx]').forEach(x=>x.onclick=()=>cancelSheet(orders[+x.dataset.cx]));
+ scr.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{orders.splice(+x.dataset.rm,1);saveOrders();toast(t('removedT'));ordersV();tabs()});
  if(Date.now()-stSynced>15000)syncStatuses();
 }
 
