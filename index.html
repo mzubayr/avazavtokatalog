@@ -298,6 +298,7 @@ q_analog:['Sifati: analog','Качество: аналог'],
  loading:['Yuklanmoqda…','Загрузка…'],errT:['Maʼlumot yuklanmadi','Не удалось загрузить'],errS:['Internetni tekshirib, qayta urinib koʻring','Проверьте интернет и попробуйте снова'],retry:['Qayta urinish','Повторить'],
  cfgT:['Baza ulanmagan','База не подключена'],cfgS:['Fayl boshida SUPABASE_URL va SUPABASE_KEY ni toʻldiring','Заполните SUPABASE_URL и SUPABASE_KEY в начале файла'],
  soonT:['Katalog tez orada toʻladi','Каталог скоро наполнится'],soonS:['Hozircha detal qoʻshilmagan. Kerakli detalni soʻrang — topib beramiz','Товаров пока нет. Запросите нужную деталь — найдём'],
+ rateErr:['Juda koʻp soʻrov. 10 daqiqadan keyin qayta urinib koʻring yoki doʻkonga qoʻngʻiroq qiling','Слишком много заявок. Попробуйте через 10 минут или позвоните в магазин'],goneErr:['Bu mahsulot hozir sotuvda yoʻq','Этого товара сейчас нет в продаже'],phoneErr:['Telefon raqami notoʻgʻri','Неверный номер телефона'],
  sendErr:['Yuborilmadi. Internetni tekshirib, qayta urinib koʻring','Не отправилось. Проверьте интернет и попробуйте снова'],sending:['Yuborilmoqda…','Отправка…'],
  q_orig:['Sifati: original','Качество: оригинал'],q_first:['Sifati: birinchi sort','Качество: первый сорт'],
  warranty:['Sifatiga kafolat beriladi','Гарантия на качество'],delivery:['Yetkazib berish mavjud','Есть доставка'],
@@ -321,6 +322,7 @@ q_analog:['Sifati: analog','Качество: аналог'],
 };
 let lang='uz',theme='dark',car=null,priceMode='show';
 try{lang=localStorage.getItem('cat-lang')||'uz';theme=localStorage.getItem('cat-theme')||'dark';car=localStorage.getItem('cat-car')||null}catch(e){}
+try{const ql=new URLSearchParams(location.search).get('lang');if(ql==='uz'||ql==='ru'){lang=ql;try{localStorage.setItem('cat-lang',ql)}catch(e){}}}catch(e){}
 const t=(k,...a)=>{let s=W[k]?W[k][lang==='uz'?0:1]:k;a.forEach((v,i)=>{s=s.split('{'+i+'}').join(v)});return s};
 const save=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const $=s=>document.querySelector(s);
@@ -534,10 +536,10 @@ function orderSheet(p){
    const btn=$('#snd');btn.disabled=true;btn.textContent=t('sending');
    const tok=newToken();
    const body={cancel_token:tok,product_id:p?p.id:null,product_name:p?`${p.uz}${p.sku?' ('+p.sku+')':''}`:null,qty:p?f.qty:1,customer_name:o.name.slice(0,80),phone:o.phone.slice(0,30),car:car||null,note:o.note.slice(0,1000)||null,tg_user_id:u?u.id:null};
-   fetch(API()+'orders',{method:'POST',headers:{...hdrs(),Prefer:'return=minimal'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw new Error(r.status);
+   fetch(API()+'orders',{method:'POST',headers:{...hdrs(),Prefer:'return=minimal'},body:JSON.stringify(body)}).then(async r=>{if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(x){}throw new Error(m||r.status)}
     orders.unshift({tok,st:'new',pid:p?p.id:null,pname:p?{uz:p.uz,ru:p.ru}:null,cat:p?p.cat:null,qty:o.qty,note:o.note,at:o.at});
     try{localStorage.setItem('cat-orders',JSON.stringify(orders.slice(0,30)))}catch(e){}
-    haptic('success');sent(o)}).catch(()=>{btn.disabled=false;btn.textContent=t('send');haptic('error');toast(t('sendErr'))});
+    haptic('success');sent(o)}).catch(er=>{btn.disabled=false;btn.textContent=t('send');haptic('error');const m=String(er&&er.message||'');toast(t(m.includes('rate_limit')?'rateErr':m.includes('product_unavailable')?'goneErr':m.includes('bad_phone')?'phoneErr':'sendErr'))});
   }});
  draw();
 }
