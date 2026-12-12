@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Avaz Avto Parts katalog</title>
 <script async src="https://telegram.org/js/telegram-web-app.js" onload="window.__tgInit&&window.__tgInit()"></script>
+<link rel="preconnect" href="https://fotpivhspeczgtkqvmkx.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://fotpivhspeczgtkqvmkx.supabase.co">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE everyday shopping tool for car owners, shown as a shipped Telegram Mini App
    IDEA the shop's Telegram channel turned into a browsable parts counter
@@ -344,7 +347,7 @@ const num=n=>Number(n).toLocaleString('ru-RU').replace(/[\s,]/g,' ');
 const pn=p=>lang==='uz'?p.uz:p.ru;
 const cn=k=>CATS[k][lang];
 const fitsCar=p=>!car||!p.m.length||p.m.includes(car);
-const art=(p,cls)=>{const c=CATS[p.cat].c;return p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy">`:`<span style="color:${c};display:contents">${CATS[p.cat].i}</span>`};
+const art=(p,big)=>{const c=CATS[p.cat].c,u=big?p.photo:(p.thumb||p.photo);return p.photo?`<img src="${esc(u)}" alt="" loading="${big?'eager':'lazy'}" decoding="async"${u!==p.photo?` onerror="this.onerror=null;this.src='${esc(p.photo)}'"`:''}>`:`<span style="color:${c};display:contents">${CATS[p.cat].i}</span>`};
 const artBg=p=>p.photo?'':`background:color-mix(in srgb,${CATS[p.cat].c} 13%,var(--tile))`;
 const showP=p=>SHOP.show_prices&&p.price!=null;
 const price=(p,cls)=>showP(p)?`<span class="${cls||'pr'}">${num(p.price)} ${t('cur')}</span>`:`<span class="${cls||'pr'} ask">${t('ask')}</span>`;
@@ -356,17 +359,25 @@ try{orders=JSON.parse(localStorage.getItem('cat-orders')||'[]')}catch(e){orders=
 const API=()=>SUPABASE_URL.replace(/\/+$/,'')+'/rest/v1/';
 const hdrs=()=>{const h={apikey:SUPABASE_KEY,'Content-Type':'application/json'};if(SUPABASE_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SUPABASE_KEY;return h};
 async function getJSON(path){const r=await fetch(API()+path,{headers:hdrs()});if(!r.ok)throw new Error(r.status);return r.json()}
-async function loadAll(){
- if(!SUPABASE_URL||!SUPABASE_KEY){state='noconfig';render();return}
- state='loading';render();
- try{
-  const [shop,cars,prods]=await Promise.all([getJSON('shop?select=*&id=eq.1'),getJSON('cars?select=brand,model&order=brand.asc,sort.asc'),getJSON('products?select=*&is_active=eq.true&order=sort.asc,created_at.desc')]);
+const CK='cat-cache-v1';
+function applyData(shop,cars,prods){
   if(shop[0]){const x=shop[0];Object.assign(SHOP,{name:x.name||SHOP.name,phone:x.phone||'',channel:x.channel||'',manager:x.manager||'',show_prices:x.show_prices!==false,addr:{uz:x.address_uz||'',ru:x.address_ru||x.address_uz||''},hours:{uz:x.hours_uz||'',ru:x.hours_ru||x.hours_uz||''}})}
   MODELS={};cars.forEach(c=>{(MODELS[c.brand]=MODELS[c.brand]||[]).push(c.model)});
-  P=prods.map(x=>({id:x.id,uz:x.name_uz,ru:x.name_ru||x.name_uz,cat:CATS[x.category]?x.category:'other',m:String(x.fits||'').split(',').map(v=>v.trim()).filter(Boolean),sku:x.sku||'',price:x.price,av:x.availability==='order'?'ord':(x.availability==='low'?'low':'ok'),q:x.quality,photo:photoUrl(x.photo_url),zone:x.zone||null,nw:x.is_new}));
-  state='ready';
- }catch(e){state='error'}
- render();
+  P=prods.map(x=>({id:x.id,uz:x.name_uz,ru:x.name_ru||x.name_uz,cat:CATS[x.category]?x.category:'other',m:String(x.fits||'').split(',').map(v=>v.trim()).filter(Boolean),sku:x.sku||'',price:x.price,av:x.availability==='order'?'ord':(x.availability==='low'?'low':'ok'),q:x.quality,photo:photoUrl(x.photo_url),thumb:thumbUrl(x.photo_url),zone:x.zone||null,nw:x.is_new}));
+}
+async function loadAll(){
+ if(!SUPABASE_URL||!SUPABASE_KEY){state='noconfig';render();return}
+ // 1) show the last saved catalogue instantly, 2) refresh from the server in the background
+ if(state!=='ready'){try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.d){window.__shownJ=JSON.stringify(c.d);applyData(...c.d);state='ready';render()}}catch(e){}}
+ if(state!=='ready'){state='loading';render()}
+ const was=state==='ready';
+ try{
+  const d=await Promise.all([getJSON('shop?select=*&id=eq.1'),getJSON('cars?select=brand,model&order=brand.asc,sort.asc'),getJSON('products?select=*&is_active=eq.true&order=sort.asc,created_at.desc')]);
+  const j=JSON.stringify(d);
+  try{localStorage.setItem(CK,JSON.stringify({d,at:Date.now()}))}catch(e){}
+  applyData(...d);state='ready';
+  if(!was||!window.__shownJ||window.__shownJ!==j){window.__shownJ=j;if(view!=='aform'&&!(document.activeElement&&document.activeElement.id==='q'))render()}
+ }catch(e){if(!was){state='error';render()}}
 }
 const ZONES=['front','interior','side','rear','wheel','under'];
 const ZDEF={brake:'wheel',susp:'wheel',light:'front',filter:'interior',body:'side',elec:'under',charge:'under'};
@@ -522,7 +533,7 @@ void main(){float kind=vM.w;vec3 V=normalize(uEye-vP);
   document.querySelectorAll('.zchips [data-hz]').forEach(c=>c.classList.toggle('on',KZ[c.dataset.hz]===z));kick()}
  // ---- load ----
  async function fetchBin(){
-  const get=async url=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const total=+r.headers.get('content-length')||0,rd=r.body&&r.body.getReader?r.body.getReader():null;
+  const get=async url=>{const r=await fetch(url,{priority:'low'});if(!r.ok)throw new Error(url+' '+r.status);const total=+r.headers.get('content-length')||0,rd=r.body&&r.body.getReader?r.body.getReader():null;
    if(!rd)return await r.arrayBuffer();const parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(loadEl)loadEl.textContent=total?Math.round(got/total*100)+'%':Math.round(got/1024)+' KB'}
    const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer};
   if('DecompressionStream' in window){try{const gz=await get('car.bin.gz');return await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}catch(e){console.warn('3d gz',e)}}
@@ -572,13 +583,14 @@ void main(){float kind=vM.w;vec3 V=normalize(uEye-vP);
   ok:supported,
   mount(slot,opts){if(!supported())return;if(!stage)build();onOpen=opts.onOpen;counts=opts.counts||{};slot.appendChild(stage);
    hintEl.textContent=t('hint3');for(const z in hotEls)hotEls[z].setAttribute('aria-label',t('z_'+ZK[z]));
-   cardUI();if(st==='idle')start();else{last=performance.now();resize();kick()}},
+   cardUI();if(st==='idle'){st='wait';setTimeout(start,700)}else{last=performance.now();resize();kick()}},
   select:k=>select(sel===KZ[k]?0:KZ[k]),
   get active(){return st==='ready'||st==='loading'}
  };
 })();
 // ================= /3D CAR =================
 
+function thumbUrl(v){v=String(v||'').trim();return /^\d+-[a-z0-9]+\.jpg$/.test(v)?photoUrl(v.replace(/\.jpg$/,'_s.jpg')):photoUrl(v)}
 function photoUrl(v){v=String(v||'').trim();if(!v)return null;if(/^https?:\/\//.test(v))return v;return SUPABASE_URL.replace(/\/+$/,'')+'/storage/v1/object/public/products/'+v.split('/').map(encodeURIComponent).join('/')}
 function stateBox(){
  if(state==='loading')return `<div class="empty" style="padding-top:50px">${t('loading')}</div>`;
@@ -673,7 +685,7 @@ function goBack(){if(view==='aform'){editing=null;stack=[];go('admin');return}co
 function product(){
  const p=P.find(x=>x.id===cur);
  scr.innerHTML=`<div class="pad">
-  <div class="hero" style="${artBg(p)}">${art(p)}${p.nw?`<span class="new">${t('newL')}</span>`:''}</div>
+  <div class="hero" style="${artBg(p)}">${art(p,1)}${p.nw?`<span class="new">${t('newL')}</span>`:''}</div>
   ${isAdmin?`<button class="btn full" id="aedit" style="margin-top:12px;height:44px;background:var(--sf);border:1px dashed var(--acc);color:var(--acc)">✏️ ${t('editL')} · ${t('adminT')}</button>`:''}
   <h2 class="pt">${esc(pn(p))}</h2>
   <div class="meta">${t('art')}: ${esc(p.sku)} · ${cn(p.cat)}</div>
@@ -894,7 +906,10 @@ async function resizeImg(file){
  c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
- return {blob,url:URL.createObjectURL(blob)};
+ const k=Math.min(1,480/Math.max(c.width,c.height)),c2=document.createElement('canvas');c2.width=Math.round(c.width*k);c2.height=Math.round(c.height*k);
+ const g2=c2.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(c,0,0,c2.width,c2.height);
+ const thumb=await new Promise(r=>c2.toBlob(r,'image/jpeg',.8));
+ return {blob,thumb,url:URL.createObjectURL(blob)};
 }
 function aformV(){
  const e=editing;if(!e){go('admin');return}
@@ -921,7 +936,7 @@ function aformV(){
   ${e.id?`<button class="btn full" id="fdel" style="margin-top:16px;background:transparent;border:1px solid #e5413b;color:#e5413b">${t('delProd')}</button>`:''}
   <div style="height:10px"></div></div>`;
  $('#foot').innerHTML=`<button class="btn pri" id="fsave">${t('saveBtn')}</button>`;
- $('#fph').onchange=async ev=>{const fl=ev.target.files[0];if(!fl)return;try{const r=await resizeImg(fl);e._blob=r.blob;e._preview=r.url;aformV()}catch(er){toast(t('saveErr'))}};
+ $('#fph').onchange=async ev=>{const fl=ev.target.files[0];if(!fl)return;try{const r=await resizeImg(fl);e._blob=r.blob;e._thumb=r.thumb;e._preview=r.url;aformV()}catch(er){toast(t('saveErr'))}};
  $('#fnu').oninput=ev=>{e.name_uz=ev.target.value;ev.target.classList.remove('err')};
  $('#fnr').oninput=ev=>e.name_ru=ev.target.value;
  $('#fsk').oninput=ev=>e.sku=ev.target.value;
@@ -946,6 +961,7 @@ async function saveProduct(){
    const name=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
    const r=await aFetch('/storage/v1/object/products/'+name,{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'false'},body:e._blob});
    if(!r.ok)throw new Error('upload');photo=name;
+   if(e._thumb){try{await aFetch('/storage/v1/object/products/'+name.replace(/\.jpg$/,'_s.jpg'),{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'false'},body:e._thumb})}catch(x){}}
   }
   const body={name_uz:e.name_uz.trim(),name_ru:String(e.name_ru||'').trim()||null,category:e.category,fits:e._fits.join(', '),sku:String(e.sku||'').trim()||null,
    price:e.price===''?null:+e.price,zone:e.zone||null,availability:e.availability,quality:e.quality,photo_url:photo,is_new:!!e.is_new,is_active:!!e.is_active};
@@ -965,7 +981,7 @@ function delSheet(){
     const r=await aFetch('/rest/v1/products?id=eq.'+e.id,{method:'DELETE',headers:{Prefer:'return=minimal'}});
     if(!r.ok)throw new Error('del');
     const ph=String(e.photo_url||'').trim();
-    if(ph&&!/^https?:/.test(ph)){try{await aFetch('/storage/v1/object/products/'+ph.split('/').map(encodeURIComponent).join('/'),{method:'DELETE'})}catch(x){}}
+    if(ph&&!/^https?:/.test(ph)){for(const f of new Set([ph,ph.replace(/\.jpg$/,'_s.jpg')])){try{await aFetch('/storage/v1/object/products/'+f.split('/').map(encodeURIComponent).join('/'),{method:'DELETE'})}catch(x){}}}
     closeSheet();editing=null;stack=[];haptic('success');toast(t('deletedT'));
     await Promise.all([loadAdmin(),reloadPublic()]);go('admin');
    }catch(x){b.disabled=false;closeSheet();toast(t('saveErr'))}};
