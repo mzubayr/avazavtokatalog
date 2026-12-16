@@ -220,6 +220,12 @@ body.tg{background:var(--bg)}
 .c3load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .c3r{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:color-mix(in srgb,var(--sf) 80%,transparent);color:var(--ink);display:grid;place-items:center;padding:0}
 .c3r svg{width:17px;height:17px}
+.c3a{position:absolute;top:50%;margin-top:-18px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--sf) 70%,transparent);color:var(--ink);display:grid;place-items:center;padding:0;z-index:2;backdrop-filter:blur(8px)}
+.c3a.l{left:8px}.c3a.r{right:8px}.c3a svg{width:18px;height:18px}
+.c3 canvas,.c3h{transition:opacity .22s}
+.c3bar{margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--tile);touch-action:pan-y;user-select:none;-webkit-user-select:none;text-align:center;cursor:grab}
+.c3tr{display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform .2s}.c3tr b{font-size:15.5px}.c3tr small{color:var(--muted);font-size:12px}
+.c3dots{display:flex;gap:5px}.c3dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:.2s}.c3dots i.on{width:18px;border-radius:3px;background:var(--acc)}
 .c3card{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:14px;background:color-mix(in srgb,var(--sf) 92%,transparent);border:1px solid var(--line);backdrop-filter:blur(8px);transform:translateY(8px);opacity:0;pointer-events:none;transition:.25s}
 .c3card.show{transform:none;opacity:1;pointer-events:auto}
 .c3card .tx{flex:1;min-width:0}.c3card b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c3card small{color:var(--muted);font-size:12.5px}
@@ -314,7 +320,7 @@ q_analog:['Sifati: analog','Качество: аналог'],
  cfgT:['Baza ulanmagan','База не подключена'],cfgS:['Fayl boshida SUPABASE_URL va SUPABASE_KEY ni toʻldiring','Заполните SUPABASE_URL и SUPABASE_KEY в начале файла'],
  soonT:['Katalog tez orada toʻladi','Каталог скоро наполнится'],soonS:['Hozircha detal qoʻshilmagan. Kerakli detalni soʻrang — topib beramiz','Товаров пока нет. Запросите нужную деталь — найдём'],
  rateErr:['Juda koʻp soʻrov. 10 daqiqadan keyin qayta urinib koʻring yoki doʻkonga qoʻngʻiroq qiling','Слишком много заявок. Попробуйте через 10 минут или позвоните в магазин'],goneErr:['Bu mahsulot hozir sotuvda yoʻq','Этого товара сейчас нет в продаже'],phoneErr:['Telefon raqami notoʻgʻri','Неверный номер телефона'],
- schema3:['Aylantiring va kerakli joyga bosing — oʻsha joydagi detallar chiqadi','Покрутите и нажмите на нужное место — покажем детали'],hint3:['☝️ Aylantiring · Bosing','☝️ Крутите · Нажмите'],see3:['Koʻrish','Смотреть'],
+ swipe3:['← Surib boshqa mashina →','← Смахните — другая машина →'],schema3:['Aylantiring va kerakli joyga bosing — oʻsha joydagi detallar chiqadi','Покрутите и нажмите на нужное место — покажем детали'],hint3:['☝️ Aylantiring · Bosing','☝️ Крутите · Нажмите'],see3:['Koʻrish','Смотреть'],
  sendErr:['Yuborilmadi. Internetni tekshirib, qayta urinib koʻring','Не отправилось. Проверьте интернет и попробуйте снова'],sending:['Yuborilmoqda…','Отправка…'],
  q_orig:['Sifati: original','Качество: оригинал'],q_first:['Sifati: birinchi sort','Качество: первый сорт'],
  warranty:['Sifatiga kafolat beriladi','Гарантия на качество'],delivery:['Yetkazib berish mavjud','Есть доставка'],
@@ -409,7 +415,7 @@ function bindSchema(){
  const slot=$('#c3slot');
  if(slot){
   const counts={};ZONES.forEach(z=>counts[z]=P.filter(p=>fitsCar(p)&&zoneOf(p)===z).length);
-  Car3D.mount(slot,{counts,onOpen:open});
+  Car3D.mount(slot,{counts,onOpen:open,car});
   scr.querySelectorAll('.zchips [data-hz]').forEach(b=>b.onclick=()=>Car3D.select(b.dataset.hz));
   return;
  }
@@ -438,30 +444,44 @@ const Car3D=(()=>{
  }
  function box(g,c,h,n,col,mat,zone,R,C){const e=2/n;grid(g,R,C,(i,j)=>{const et=-Math.PI/2+Math.PI*i/R,w=2*Math.PI*j/C,ce=se(Math.cos(et),e);return [c[0]+h[0]*ce*se(Math.cos(w),e),c[1]+h[1]*se(Math.sin(et),e),c[2]+h[2]*ce*se(Math.sin(w),e)]},c,()=>({c:col,m:mat,z:zone}))}
  // ---- materials of the model ----
- const MT={},mt=(ids,o)=>ids.forEach(i=>MT[i]=o);
- mt([17],{k:1});mt([12],{k:2,c:'#0b0e12',a:.74,s:1.3,h:150,r:.6,z:2});mt([13,16],{k:2,c:'#c9d4de',a:.22,s:1.6,h:220,r:.7});
- mt([0],{c:'#141518',s:.15,h:12,r:.02});mt([1,6,9,20,21,25,28,40],{c:'#aeb3ba',s:1,h:70,r:.55});mt([3,29],{c:'#c9ced5',s:1.2,h:90,r:.72});
- mt([2],{c:'#3a3d42',s:.6,h:40,r:.2});mt([5],{c:'#6d7076',s:.7,h:50,r:.35});mt([4],{c:'#111214',s:.2,h:16,r:.04});mt([7],{c:'#0b0b0d',s:.9,h:80,r:.32});
- mt([14,15,18,19,24,26,37],{c:'#1a1a1c',s:.5,h:40,r:.2});mt([10],{c:'#f2f4f8',s:.8,h:60,r:.3,e:1.3});mt([22,27],{c:'#b3101c',s:1,h:80,r:.4,e:.55});
- mt([23],{c:'#2a0a0c',s:1.2,h:120,r:.55});mt([38],{c:'#1c1d20',s:.3,h:20,r:.05,z:2});mt([39],{c:'#5b4739',s:.35,h:24,r:.05,z:2});
- const DEF={c:'#2a2b2e',s:.4,h:30,r:.1},WHX=[-1.446,1.317],PAINT=hex('#1d3f86'),ACC=hex('#2fb35a');
- const META={"lo": [-2.3663036823272705, 0.005784183274954557, -1.0305280685424805], "sc": [7.220898260129616e-05, 2.4575558200012892e-05, 3.144970105495304e-05], "chunks": [{"m": 0, "nv": 21604, "ni": 50028, "po": 0, "no": 129624, "io": 216040}, {"m": 1, "nv": 5904, "ni": 21792, "po": 316096, "no": 351520, "io": 375136}, {"m": 2, "nv": 1657, "ni": 3657, "po": 418720, "no": 428664, "io": 435292}, {"m": 3, "nv": 30641, "ni": 103257, "po": 442608, "no": 626456, "io": 749020}, {"m": 4, "nv": 17075, "ni": 58872, "po": 955536, "no": 1057988, "io": 1126288}, {"m": 5, "nv": 3018, "ni": 10758, "po": 1244032, "no": 1262140, "io": 1274212}, {"m": 6, "nv": 2619, "ni": 7146, "po": 1295728, "no": 1311444, "io": 1321920}, {"m": 7, "nv": 25307, "ni": 70875, "po": 1336212, "no": 1488056, "io": 1589284}, {"m": 8, "nv": 8, "ni": 12, "po": 1731036, "no": 1731084, "io": 1731116}, {"m": 9, "nv": 317, "ni": 915, "po": 1731140, "no": 1733044, "io": 1734312}, {"m": 10, "nv": 484, "ni": 870, "po": 1736144, "no": 1739048, "io": 1740984}, {"m": 12, "nv": 1252, "ni": 5478, "po": 1742724, "no": 1750236, "io": 1755244}, {"m": 13, "nv": 1733, "ni": 6921, "po": 1766200, "no": 1776600, "io": 1783532}, {"m": 14, "nv": 306, "ni": 1584, "po": 1797376, "no": 1799212, "io": 1800436}, {"m": 15, "nv": 292, "ni": 636, "po": 1803604, "no": 1805356, "io": 1806524}, {"m": 16, "nv": 398, "ni": 1374, "po": 1807796, "no": 1810184, "io": 1811776}, {"m": 17, "nv": 28681, "ni": 120000, "po": 1814524, "no": 1986612, "io": 2101336}, {"m": 17, "nv": 5705, "ni": 22470, "po": 2341336, "no": 2375568, "io": 2398388}, {"m": 18, "nv": 42, "ni": 102, "po": 2443328, "no": 2443580, "io": 2443748}, {"m": 19, "nv": 286, "ni": 636, "po": 2443952, "no": 2445668, "io": 2446812}, {"m": 20, "nv": 640, "ni": 1146, "po": 2448084, "no": 2451924, "io": 2454484}, {"m": 21, "nv": 512, "ni": 1710, "po": 2456776, "no": 2459848, "io": 2461896}, {"m": 22, "nv": 54, "ni": 150, "po": 2465316, "no": 2465640, "io": 2465856}, {"m": 23, "nv": 1428, "ni": 3510, "po": 2466156, "no": 2474724, "io": 2480436}, {"m": 24, "nv": 2110, "ni": 6576, "po": 2487456, "no": 2500116, "io": 2508556}, {"m": 25, "nv": 918, "ni": 1674, "po": 2521708, "no": 2527216, "io": 2530888}, {"m": 26, "nv": 50, "ni": 84, "po": 2534236, "no": 2534536, "io": 2534736}, {"m": 27, "nv": 1714, "ni": 4776, "po": 2534904, "no": 2545188, "io": 2552044}, {"m": 28, "nv": 51, "ni": 102, "po": 2561596, "no": 2561904, "io": 2562108}, {"m": 29, "nv": 7960, "ni": 27894, "po": 2562312, "no": 2610072, "io": 2641912}, {"m": 37, "nv": 1810, "ni": 6408, "po": 2697700, "no": 2708560, "io": 2715800}, {"m": 38, "nv": 5840, "ni": 21066, "po": 2728616, "no": 2763656, "io": 2787016}, {"m": 39, "nv": 11177, "ni": 45408, "po": 2829148, "no": 2896212, "io": 2940920}, {"m": 40, "nv": 264, "ni": 729, "po": 3031736, "no": 3033320, "io": 3034376}]};
+ const DEF={c:'#2a2b2e',s:.4,h:30,r:.1},ACC=hex('#2fb35a');
+ const mtab=L=>{const o={};for(const [ids,v] of L)ids.forEach(i=>o[i]=v);return o};
+ const MODELS=[
+  {id:'song',name:'BYD Song Plus',file:'car-song.bin.gz',paint:'#1d3f86',brand:/^BYD/i,whx:[-1.446,1.317],meta:{"lo": [-2.3663036823272705, 0.005784183274954557, -1.0305280685424805], "sc": [7.220898260129616e-05, 2.4575558200012892e-05, 3.144970105495304e-05], "chunks": [{"m": 0, "nv": 21604, "ni": 50028, "po": 0, "no": 129624, "io": 216040}, {"m": 1, "nv": 5904, "ni": 21792, "po": 316096, "no": 351520, "io": 375136}, {"m": 2, "nv": 1657, "ni": 3657, "po": 418720, "no": 428664, "io": 435292}, {"m": 3, "nv": 30641, "ni": 103257, "po": 442608, "no": 626456, "io": 749020}, {"m": 4, "nv": 17075, "ni": 58872, "po": 955536, "no": 1057988, "io": 1126288}, {"m": 5, "nv": 3018, "ni": 10758, "po": 1244032, "no": 1262140, "io": 1274212}, {"m": 6, "nv": 2619, "ni": 7146, "po": 1295728, "no": 1311444, "io": 1321920}, {"m": 7, "nv": 25307, "ni": 70875, "po": 1336212, "no": 1488056, "io": 1589284}, {"m": 8, "nv": 8, "ni": 12, "po": 1731036, "no": 1731084, "io": 1731116}, {"m": 9, "nv": 317, "ni": 915, "po": 1731140, "no": 1733044, "io": 1734312}, {"m": 10, "nv": 484, "ni": 870, "po": 1736144, "no": 1739048, "io": 1740984}, {"m": 12, "nv": 1252, "ni": 5478, "po": 1742724, "no": 1750236, "io": 1755244}, {"m": 13, "nv": 1733, "ni": 6921, "po": 1766200, "no": 1776600, "io": 1783532}, {"m": 14, "nv": 306, "ni": 1584, "po": 1797376, "no": 1799212, "io": 1800436}, {"m": 15, "nv": 292, "ni": 636, "po": 1803604, "no": 1805356, "io": 1806524}, {"m": 16, "nv": 398, "ni": 1374, "po": 1807796, "no": 1810184, "io": 1811776}, {"m": 17, "nv": 28681, "ni": 120000, "po": 1814524, "no": 1986612, "io": 2101336}, {"m": 17, "nv": 5705, "ni": 22470, "po": 2341336, "no": 2375568, "io": 2398388}, {"m": 18, "nv": 42, "ni": 102, "po": 2443328, "no": 2443580, "io": 2443748}, {"m": 19, "nv": 286, "ni": 636, "po": 2443952, "no": 2445668, "io": 2446812}, {"m": 20, "nv": 640, "ni": 1146, "po": 2448084, "no": 2451924, "io": 2454484}, {"m": 21, "nv": 512, "ni": 1710, "po": 2456776, "no": 2459848, "io": 2461896}, {"m": 22, "nv": 54, "ni": 150, "po": 2465316, "no": 2465640, "io": 2465856}, {"m": 23, "nv": 1428, "ni": 3510, "po": 2466156, "no": 2474724, "io": 2480436}, {"m": 24, "nv": 2110, "ni": 6576, "po": 2487456, "no": 2500116, "io": 2508556}, {"m": 25, "nv": 918, "ni": 1674, "po": 2521708, "no": 2527216, "io": 2530888}, {"m": 26, "nv": 50, "ni": 84, "po": 2534236, "no": 2534536, "io": 2534736}, {"m": 27, "nv": 1714, "ni": 4776, "po": 2534904, "no": 2545188, "io": 2552044}, {"m": 28, "nv": 51, "ni": 102, "po": 2561596, "no": 2561904, "io": 2562108}, {"m": 29, "nv": 7960, "ni": 27894, "po": 2562312, "no": 2610072, "io": 2641912}, {"m": 37, "nv": 1810, "ni": 6408, "po": 2697700, "no": 2708560, "io": 2715800}, {"m": 38, "nv": 5840, "ni": 21066, "po": 2728616, "no": 2763656, "io": 2787016}, {"m": 39, "nv": 11177, "ni": 45408, "po": 2829148, "no": 2896212, "io": 2940920}, {"m": 40, "nv": 264, "ni": 729, "po": 3031736, "no": 3033320, "io": 3034376}]},mt:mtab([
+   [[17],{k:1}],[[12],{k:2,c:'#0b0e12',a:.74,s:1.3,h:150,r:.6,z:2}],[[13,16],{k:2,c:'#c9d4de',a:.22,s:1.6,h:220,r:.7}],[[0],{c:'#141518',s:.15,h:12,r:.02}],
+   [[1,6,9,20,21,25,28,40],{c:'#aeb3ba',s:1,h:70,r:.55}],[[3,29],{c:'#c9ced5',s:1.2,h:90,r:.72}],[[2],{c:'#3a3d42',s:.6,h:40,r:.2}],[[5],{c:'#6d7076',s:.7,h:50,r:.35}],
+   [[4],{c:'#111214',s:.2,h:16,r:.04}],[[7],{c:'#0b0b0d',s:.9,h:80,r:.32}],[[14,15,18,19,24,26,37],{c:'#1a1a1c',s:.5,h:40,r:.2}],[[10],{c:'#f2f4f8',s:.8,h:60,r:.3,e:1.3}],
+   [[22,27],{c:'#b3101c',s:1,h:80,r:.4,e:.55}],[[23],{c:'#2a0a0c',s:1.2,h:120,r:.55}],[[38],{c:'#1c1d20',s:.3,h:20,r:.05,z:2}],[[39],{c:'#5b4739',s:.35,h:24,r:.05,z:2}]])},
+  {id:'aion',name:'GAC Aion i60',file:'car-aion.bin.gz',paint:'#e9ebee',brand:/^(GAC|Aion)/i,whx:[-1.375,1.415],meta:{"lo": [-2.32570219039917, 0.0, -1.04304039478302], "sc": [7.123219256754965e-05, 2.5187213395838626e-05, 3.183155786246061e-05], "chunks": [{"m": 1, "nv": 40152, "ni": 107844, "po": 0, "no": 240912, "io": 401520}, {"m": 2, "nv": 8449, "ni": 18213, "po": 617208, "no": 667904, "io": 701700}, {"m": 3, "nv": 15881, "ni": 41490, "po": 738128, "no": 833416, "io": 896940}, {"m": 4, "nv": 1443, "ni": 3396, "po": 979920, "no": 988580, "io": 994352}, {"m": 5, "nv": 682, "ni": 1272, "po": 1001144, "no": 1005236, "io": 1007964}, {"m": 6, "nv": 14, "ni": 30, "po": 1010508, "no": 1010592, "io": 1010648}, {"m": 7, "nv": 4967, "ni": 19194, "po": 1010708, "no": 1040512, "io": 1060380}, {"m": 8, "nv": 449, "ni": 1326, "po": 1098768, "no": 1101464, "io": 1103260}, {"m": 9, "nv": 2029, "ni": 5841, "po": 1105912, "no": 1118088, "io": 1126204}, {"m": 10, "nv": 89, "ni": 201, "po": 1137888, "no": 1138424, "io": 1138780}, {"m": 11, "nv": 4862, "ni": 13032, "po": 1139184, "no": 1168356, "io": 1187804}, {"m": 12, "nv": 8228, "ni": 22425, "po": 1213868, "no": 1263236, "io": 1296148}, {"m": 13, "nv": 16702, "ni": 44928, "po": 1341000, "no": 1441212, "io": 1508020}, {"m": 14, "nv": 821, "ni": 1407, "po": 1597876, "no": 1602804, "io": 1606088}, {"m": 15, "nv": 4, "ni": 6, "po": 1608904, "no": 1608928, "io": 1608944}, {"m": 16, "nv": 2127, "ni": 6474, "po": 1608956, "no": 1621720, "io": 1630228}, {"m": 17, "nv": 343, "ni": 1308, "po": 1643176, "no": 1645236, "io": 1646608}, {"m": 18, "nv": 3859, "ni": 12645, "po": 1649224, "no": 1672380, "io": 1687816}, {"m": 19, "nv": 147, "ni": 354, "po": 1713108, "no": 1713992, "io": 1714580}, {"m": 20, "nv": 5345, "ni": 16344, "po": 1715288, "no": 1747360, "io": 1768740}, {"m": 21, "nv": 1261, "ni": 2739, "po": 1801428, "no": 1808996, "io": 1814040}, {"m": 22, "nv": 350, "ni": 669, "po": 1819520, "no": 1821620, "io": 1823020}, {"m": 23, "nv": 12, "ni": 18, "po": 1824360, "no": 1824432, "io": 1824480}, {"m": 24, "nv": 6, "ni": 18, "po": 1824516, "no": 1824552, "io": 1824576}, {"m": 25, "nv": 22, "ni": 42, "po": 1824612, "no": 1824744, "io": 1824832}, {"m": 26, "nv": 233, "ni": 1041, "po": 1824916, "no": 1826316, "io": 1827248}, {"m": 27, "nv": 959, "ni": 2034, "po": 1829332, "no": 1835088, "io": 1838924}, {"m": 28, "nv": 201, "ni": 537, "po": 1842992, "no": 1844200, "io": 1845004}, {"m": 34, "nv": 50, "ni": 192, "po": 1846080, "no": 1846380, "io": 1846580}, {"m": 35, "nv": 3268, "ni": 12039, "po": 1846964, "no": 1866572, "io": 1879644}, {"m": 36, "nv": 3443, "ni": 12996, "po": 1903724, "no": 1924384, "io": 1938156}, {"m": 37, "nv": 526, "ni": 1452, "po": 1964148, "no": 1967304, "io": 1969408}, {"m": 38, "nv": 372, "ni": 801, "po": 1972312, "no": 1974544, "io": 1976032}, {"m": 39, "nv": 5266, "ni": 18498, "po": 1977636, "no": 2009232, "io": 2030296}, {"m": 40, "nv": 22834, "ni": 94014, "po": 2067292, "no": 2204296, "io": 2295632}]},mt:mtab([
+   [[40,39],{k:1}],[[36],{c:'#0c0d0f',s:1.1,h:110,r:.45}],[[35],{k:2,c:'#0b0e12',a:.74,s:1.3,h:150,r:.6,z:2}],[[1,22,27,11],{c:'#0b0b0d',s:.7,h:60,r:.25}],
+   [[3,5,6],{c:'#121315',s:.3,h:20,r:.06}],[[2,26],{c:'#9aa0a8',s:1,h:70,r:.5}],[[7],{c:'#141518',s:.15,h:12,r:.02}],[[9],{c:'#c4c9d0',s:1.2,h:90,r:.7}],
+   [[8],{c:'#6d7076',s:.7,h:50,r:.35}],[[4],{c:'#2d6fd6',s:.9,h:60,r:.3}],[[37],{c:'#b3101c',s:1,h:80,r:.4,e:.7}],[[38],{c:'#e8eef6',s:1.4,h:160,r:.6,e:.6}],
+   [[10],{c:'#f2f6ff',s:.8,h:60,r:.3,e:1.4}],[[12,14,17,19,21,22,23,28,33,34],{c:'#1c1d20',s:.3,h:20,r:.05,z:2}],[[13,18],{c:'#c9b79c',s:.35,h:24,r:.05,z:2}],
+   [[16],{c:'#d8d6d0',s:.2,h:16,r:.03,z:2}],[[20],{c:'#2a2b2e',s:.3,h:20,r:.05,z:2}],[[15,24,25],{c:'#3d7bd9',s:.6,h:60,r:.2,e:.8,z:2}]])},
+  {id:'zeekr',name:'Zeekr 7X',file:'car-zeekr.bin.gz',paint:'#e9ebee',brand:/^Zeekr/i,und:.31,whx:[-1.548,1.372],meta:{"lo": [-2.4124999046325684, 0.0, -1.065493106842041], "sc": [7.361196912825108e-05, 2.5537841793266125e-05, 3.251676389481872e-05], "chunks": [{"m": 0, "nv": 15, "ni": 48, "po": 0, "no": 92, "io": 152}, {"m": 1, "nv": 13493, "ni": 34878, "po": 248, "no": 81208, "io": 135180}, {"m": 2, "nv": 125, "ni": 441, "po": 204936, "no": 205688, "io": 206188}, {"m": 3, "nv": 11549, "ni": 27531, "po": 207072, "no": 276368, "io": 322564}, {"m": 5, "nv": 10571, "ni": 36567, "po": 377628, "no": 441056, "io": 483340}, {"m": 6, "nv": 1770, "ni": 4650, "po": 556476, "no": 567096, "io": 574176}, {"m": 7, "nv": 896, "ni": 2511, "po": 583476, "no": 588852, "io": 592436}, {"m": 8, "nv": 66, "ni": 291, "po": 597460, "no": 597856, "io": 598120}, {"m": 9, "nv": 58, "ni": 162, "po": 598704, "no": 599052, "io": 599284}, {"m": 10, "nv": 252, "ni": 567, "po": 599608, "no": 601120, "io": 602128}, {"m": 11, "nv": 50, "ni": 66, "po": 603264, "no": 603564, "io": 603764}, {"m": 12, "nv": 141, "ni": 213, "po": 603896, "no": 604744, "io": 605308}, {"m": 13, "nv": 1973, "ni": 6906, "po": 605736, "no": 617576, "io": 625468}, {"m": 14, "nv": 29552, "ni": 64968, "po": 639280, "no": 816592, "io": 934800}, {"m": 15, "nv": 1663, "ni": 3102, "po": 1064736, "no": 1074716, "io": 1081368}, {"m": 16, "nv": 1219, "ni": 3696, "po": 1087572, "no": 1094888, "io": 1099764}, {"m": 17, "nv": 42, "ni": 102, "po": 1107156, "no": 1107408, "io": 1107576}, {"m": 18, "nv": 58, "ni": 180, "po": 1107780, "no": 1108128, "io": 1108360}, {"m": 19, "nv": 108, "ni": 228, "po": 1108720, "no": 1109368, "io": 1109800}, {"m": 20, "nv": 78, "ni": 123, "po": 1110256, "no": 1110724, "io": 1111036}, {"m": 21, "nv": 121, "ni": 570, "po": 1111284, "no": 1112012, "io": 1112496}, {"m": 22, "nv": 1352, "ni": 7488, "po": 1113636, "no": 1121748, "io": 1127156}, {"m": 23, "nv": 2516, "ni": 5349, "po": 1142132, "no": 1157228, "io": 1167292}, {"m": 24, "nv": 21763, "ni": 45777, "po": 1177992, "no": 1308572, "io": 1395624}, {"m": 25, "nv": 2971, "ni": 7371, "po": 1487180, "no": 1505008, "io": 1516892}, {"m": 26, "nv": 708, "ni": 1032, "po": 1531636, "no": 1535884, "io": 1538716}, {"m": 27, "nv": 116, "ni": 336, "po": 1540780, "no": 1541476, "io": 1541940}, {"m": 28, "nv": 116, "ni": 336, "po": 1542612, "no": 1543308, "io": 1543772}]},mt:mtab([
+   [[5],{k:1}],[[1],{c:'#101113',s:.25,h:18,r:.05}],[[3],{c:'#0b0b0d',s:1,h:90,r:.38}],[[0],{c:'#151517',s:.3,h:20,r:.05,z:2}],
+   [[2,8,9,17,21],{k:2,c:'#0b0e12',a:.74,s:1.3,h:150,r:.6,z:2}],[[7],{k:2,c:'#c9d4de',a:.25,s:1.6,h:220,r:.7}],
+   [[6,26],{c:'#c9ced5',s:1.2,h:90,r:.72}],[[10,12,20],{c:'#f2f6ff',s:.8,h:60,r:.3,e:1.4}],[[11,19],{c:'#c0101c',s:1,h:80,r:.4,e:1.0}],[[18],{c:'#7a0a10',s:1,h:80,r:.4,e:.3}],
+   [[13,16],{c:'#b9a58c',s:.35,h:24,r:.05,z:2}],[[14],{c:'#26272a',s:.3,h:20,r:.05,z:2}],[[15],{c:'#8a8f96',s:.8,h:60,r:.3,z:2}],
+   [[22],{c:'#141518',s:.15,h:12,r:.02}],[[23],{c:'#c4c9d0',s:1.2,h:90,r:.7}],[[24,25],{c:'#1b1c1f',s:.9,h:70,r:.3}],[[27,28],{c:'#6d7076',s:.7,h:50,r:.35}]])}
+ ];
+ let MI=0,PAINT=hex('#1d3f86'),lastCar=undefined,switching=false;const CM=()=>MODELS[MI];
  const VS=`attribute vec3 aP;attribute vec4 aN;attribute vec3 aC;attribute vec4 aM;attribute float aZ;
 uniform mat4 uVP;uniform vec3 uLo,uSc;uniform float uLift,uNs;varying vec3 vP,vN,vC;varying vec4 vM;varying float vZ;
 void main(){vec3 p=uLo+aP*uSc;vP=p;vN=aN.xyz*uNs;vC=aC;vM=aM;vZ=aZ;p.y+=uLift;gl_Position=uVP*vec4(p,1.);}`;
  const FS=`precision highp float;varying vec3 vP,vN,vC;varying vec4 vM;varying float vZ;
-uniform vec3 uEye,uPaint,uAcc;uniform float uSel,uTime,uPick,uRefl,uAlpha;uniform vec2 uWX;
+uniform vec3 uEye,uPaint,uAcc;uniform float uSel,uTime,uPick,uRefl,uAlpha,uUnd;uniform vec2 uWX;
 vec3 lin(vec3 c){return pow(max(c,vec3(0.)),vec3(2.2));}
 vec3 env(vec3 R){float h=R.y;vec3 c=mix(vec3(.035,.036,.04),vec3(.16,.17,.19),smoothstep(-.15,.25,h));c+=vec3(1.6)*smoothstep(.80,.93,h);
  c+=vec3(1.1,1.12,1.18)*smoothstep(.965,.99,dot(R,normalize(vec3(-.55,.30,.78))));c+=vec3(.9,.95,1.05)*smoothstep(.97,.993,dot(R,normalize(vec3(.75,.25,-.6))));
  c+=vec3(.30)*smoothstep(.0,.06,h)*(1.-smoothstep(.06,.2,h));return c;}
-float zoneOf(vec3 p){if(p.y<.24&&abs(p.x)<1.15)return 6.;float dw=min(length(p.xy-vec2(uWX.x,.345)),length(p.xy-vec2(uWX.y,.345)));
+float zoneOf(vec3 p){if(p.y<uUnd&&abs(p.x)<1.15)return 6.;float dw=min(length(p.xy-vec2(uWX.x,.345)),length(p.xy-vec2(uWX.y,.345)));
  if(dw<.40&&abs(p.z)>.55)return 5.;if(p.x<-1.55||(p.x<-.82&&p.y>.78&&abs(p.z)<.8))return 1.;if(p.x>1.66)return 4.;return 3.;}
 void main(){float kind=vM.w;vec3 V=normalize(uEye-vP);
  if(kind>2.5){vec2 q=abs(vP.xz)/vec2(2.5,1.15);float d=pow(pow(q.x,4.)+pow(q.y,4.),.25);float a=.6*(1.-smoothstep(.42,1.12,d));if(uPick>.5)discard;gl_FragColor=vec4(0.,0.,0.,a);return;}
  vec3 N=normalize(vN);if(dot(N,V)<0.)N=-N;vec3 base=lin(vC);float spec=vM.x,shin=vM.y,refl=uRefl<0.?spec*.45:uRefl,alpha=uAlpha;vec3 em=base*vM.z*1.6;
  float zone=vZ>.5?vZ:zoneOf(vP);if(kind>.5&&kind<1.5){base=lin(uPaint);refl=.30;spec=1.;shin=110.;em=vec3(0.);}
- if(kind>1.5&&vZ>1.5&&vP.x>1.55)zone=4.;if(uPick>.5){gl_FragColor=vec4(zone/8.,0.,0.,1.);return;}
+ if(kind>1.5&&vZ>1.5&&vP.x>1.55)zone=4.;if(kind>1.5&&vZ>1.5&&vP.x<-1.45)zone=1.;if(uPick>.5){gl_FragColor=vec4(zone/8.,0.,0.,1.);return;}
  vec3 L1=normalize(vec3(-.35,.9,.45)),L2=normalize(vec3(.6,.35,-.7));float d1=max(dot(N,L1),0.),d2=max(dot(N,L2),0.);
  vec3 amb=mix(vec3(.05,.05,.055),vec3(.26,.27,.29),N.y*.5+.5);
  float s1=pow(max(dot(N,normalize(L1+V)),0.),shin)*spec,s2=pow(max(dot(N,normalize(L2+V)),0.),shin)*spec*.4;float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
@@ -493,9 +513,9 @@ void main(){float kind=vM.w;vec3 V=normalize(uEye-vP);
  function drawSy(b){gl.uniform3f(U.lo,0,0,0);gl.uniform3f(U.sc,1,1,1);gl.uniform1f(U.ns,1);gl.uniform1f(U.lift,0);gl.uniform1f(U.refl,-1);gl.uniform1f(U.alpha,1);
   for(const [k,s] of [['p',3],['n',3],['c',3],['m',4],['z',1]]){gl.bindBuffer(gl.ARRAY_BUFFER,b[k]);gl.enableVertexAttribArray(loc[k]);gl.vertexAttribPointer(loc[k],s,gl.FLOAT,false,0,0)}
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.i);gl.drawElements(gl.TRIANGLES,b.cnt,gl.UNSIGNED_SHORT,0)}
- function drawCar(glass){gl.uniform3fv(U.lo,META.lo);gl.uniform3fv(U.sc,META.sc);gl.uniform1f(U.ns,1/127);gl.uniform1f(U.lift,lift);
+ function drawCar(glass){const M=CM();if(!M.car)return;gl.uniform3fv(U.lo,M.meta.lo);gl.uniform3fv(U.sc,M.meta.sc);gl.uniform1f(U.ns,1/127);gl.uniform1f(U.lift,lift);
   for(const k of ['c','m','z'])gl.disableVertexAttribArray(loc[k]);
-  for(const c of CAR){const L=c.L;if((L.k===2)!==glass)continue;
+  for(const c of M.car){const L=c.L;if((L.k===2)!==glass)continue;
    gl.vertexAttrib3f(loc.c,c.col[0],c.col[1],c.col[2]);gl.vertexAttrib4f(loc.m,L.s??.5,L.h??30,L.e||0,L.k||0);gl.vertexAttrib1f(loc.z,L.z||0);gl.uniform1f(U.refl,L.r??-1);gl.uniform1f(U.alpha,L.a??1);
    gl.bindBuffer(gl.ARRAY_BUFFER,c.pb);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.UNSIGNED_SHORT,false,0,0);
    gl.bindBuffer(gl.ARRAY_BUFFER,c.nb);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,4,gl.BYTE,false,0,0);
@@ -503,7 +523,7 @@ void main(){float kind=vM.w;vec3 V=normalize(uEye-vP);
  function draw(pick){
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);
   gl.uniformMatrix4fv(U.vp,false,new Float32Array(VP));gl.uniform3fv(U.eye,eye);gl.uniform3fv(U.paint,PAINT);gl.uniform3fv(U.acc,ACC);
-  gl.uniform1f(U.sel,pick?0:sel);gl.uniform1f(U.time,performance.now()/1000);gl.uniform1f(U.pick,pick?1:0);gl.uniform2f(U.wx,WHX[0],WHX[1]);
+  gl.uniform1f(U.sel,pick?0:sel);gl.uniform1f(U.time,performance.now()/1000);gl.uniform1f(U.pick,pick?1:0);gl.uniform2f(U.wx,CM().whx[0],CM().whx[1]);gl.uniform1f(U.und,CM().und||.24);
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);drawCar(false);if(lift>.001||sel===6)drawSy(SY.B);
   if(!pick){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);drawSy(SY.S);drawCar(true);gl.depthMask(true)}else drawCar(true);
  }
@@ -532,18 +552,42 @@ void main(){float kind=vM.w;vec3 V=normalize(uEye-vP);
  function select(z){sel=z;haptic();setView(z?VIEWS[z]:HOME);cardUI();
   document.querySelectorAll('.zchips [data-hz]').forEach(c=>c.classList.toggle('on',KZ[c.dataset.hz]===z));kick()}
  // ---- load ----
- async function fetchBin(){
-  const get=async url=>{const r=await fetch(url,{priority:'low'});if(!r.ok)throw new Error(url+' '+r.status);const total=+r.headers.get('content-length')||0,rd=r.body&&r.body.getReader?r.body.getReader():null;
-   if(!rd)return await r.arrayBuffer();const parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(loadEl)loadEl.textContent=total?Math.round(got/total*100)+'%':Math.round(got/1024)+' KB'}
-   const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer};
-  if('DecompressionStream' in window){try{const gz=await get('car.bin.gz');return await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}catch(e){console.warn('3d gz',e)}}
-  return await get('car.bin');
+ async function fetchBin(file,show){
+  const r=await fetch(file,{priority:show?'auto':'low'});if(!r.ok)throw new Error(file+' '+r.status);const total=+r.headers.get('content-length')||0,rd=r.body&&r.body.getReader?r.body.getReader():null;
+  let gz;if(!rd)gz=await r.arrayBuffer();else{const parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(show&&loadEl)loadEl.textContent=total?Math.round(got/total*100)+'%':Math.round(got/1024)+' KB'}
+   gz=new Uint8Array(got);let o=0;for(const p of parts){gz.set(p,o);o+=p.length}}
+  return await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  }
+ function loadModel(M,show){if(!M.p)M.p=fetchBin(M.file,show).then(bin=>{M.car=M.meta.chunks.map(c=>{const mk=(a,tg)=>{const b=gl.createBuffer();gl.bindBuffer(tg,b);gl.bufferData(tg,a,gl.STATIC_DRAW);return b};const L=M.mt[c.m]||DEF;
+   return {...c,L,col:hex(L.c||'#ffffff'),pb:mk(new Uint16Array(bin,c.po,c.nv*3),gl.ARRAY_BUFFER),nb:mk(new Int8Array(bin,c.no,c.nv*4),gl.ARRAY_BUFFER),ib:mk(new Uint16Array(bin,c.io,c.ni),gl.ELEMENT_ARRAY_BUFFER)}});return M}).catch(e=>{M.p=null;throw e});return M.p}
+ function fixHots(){const M=CM(),w=M.whx[0],lo=M.meta.lo[0],hi=lo+65535*M.meta.sc[0];HOTS[4][1]=[[w,.345,.93],[w,.345,-.93]];HOTS[0][1]=[[lo+.05,.66,0]];HOTS[3][1]=[[hi-.05,.86,0]]}
+ function barUI(){if(!barEl)return;barEl.querySelector('b').textContent=CM().name;barEl.querySelector('.c3dots').innerHTML=MODELS.map((m,k)=>`<i class="${k===MI?'on':''}"></i>`).join('');barEl.querySelector('small').textContent=t('swipe3')}
+ async function setModel(i,instant){
+  i=(i+MODELS.length)%MODELS.length;if(i===MI||switching)return;
+  if(st!=='ready'){MI=i;PAINT=hex(CM().paint);barUI();return}
+  switching=true;const M=MODELS[i];select(0);cv.style.opacity=0;hotsEl.style.opacity=0;
+  if(!M.car){loadEl=document.createElement('div');loadEl.className='c3load';loadEl.textContent='…';stage.appendChild(loadEl)}
+  try{await Promise.all([loadModel(M,true),new Promise(r=>setTimeout(r,instant?0:220))])}catch(e){switching=false;cv.style.opacity=1;hotsEl.style.opacity=1;if(loadEl){loadEl.remove();loadEl=null}return}
+  if(loadEl){loadEl.remove();loadEl=null}
+  MI=i;PAINT=hex(M.paint);fixHots();cam.yaw=HOME.yaw-.9;cam.vy=0;setView(HOME,1100);idleAt=performance.now();
+  cv.style.opacity=1;hotsEl.style.opacity=1;barUI();if(!instant)haptic();switching=false;kick();
+  loadModel(MODELS[(i+1)%MODELS.length],false).catch(()=>{});
+ }
+ let wrap,barEl;
  function build(){
-  stage=document.createElement('div');stage.className='c3';
+  wrap=document.createElement('div');stage=document.createElement('div');stage.className='c3';wrap.appendChild(stage);
   stage.innerHTML=`<canvas></canvas><div class="c3h"></div><div class="c3hint"></div><div class="c3load">…</div><button class="c3r" aria-label="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><div class="c3card"></div>`;
   cv=stage.querySelector('canvas');hotsEl=stage.querySelector('.c3h');hintEl=stage.querySelector('.c3hint');loadEl=stage.querySelector('.c3load');cardEl=stage.querySelector('.c3card');
   stage.querySelector('.c3r').onclick=()=>{cam.vy=0;select(0)};
+  if(MODELS.length>1){
+   for(const [cls,dir,path] of [['l',-1,'m15 18-6-6 6-6'],['r',1,'m9 18 6-6-6-6']]){const b=document.createElement('button');b.className='c3a '+cls;b.setAttribute('aria-label',dir<0?'‹':'›');b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;b.onclick=()=>setModel(MI+dir);stage.appendChild(b)}
+   barEl=document.createElement('div');barEl.className='c3bar';barEl.innerHTML='<div class="c3tr"><b></b><span class="c3dots"></span><small></small></div>';wrap.appendChild(barEl);
+   const tr=barEl.firstChild;let sx=null;
+   barEl.addEventListener('pointerdown',e=>{sx=e.clientX;try{barEl.setPointerCapture(e.pointerId)}catch(x){}});
+   barEl.addEventListener('pointermove',e=>{if(sx!==null)tr.style.transform=`translateX(${Math.max(-70,Math.min(70,e.clientX-sx))}px)`});
+   const end=e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;tr.style.transform='';if(Math.abs(dx)>40)setModel(MI+(dx<0?1:-1));else if(e.type==='pointerup'&&Math.abs(dx)<6)setModel(MI+1)};
+   barEl.addEventListener('pointerup',end);barEl.addEventListener('pointercancel',end);
+  }
   for(const [z] of HOTS){const b=document.createElement('button');b.className='hot';b.innerHTML='<i></i>';b.onclick=e=>{e.stopPropagation();select(sel===z?0:z)};hotsEl.appendChild(b);hotEls[z]=b}
   let down=null,pinch0=0,df0=1;const ptrs=new Map();
   cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===1){down={x:e.clientX,y:e.clientY,t:performance.now(),lx:e.clientX,moved:false};dragging=true;fly=null;cam.vy=0}
@@ -567,21 +611,21 @@ void main(){float kind=vM.w;vec3 V=normalize(uEye-vP);
    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
    for(const k of ['p','n','c','m','z'])loc[k]=gl.getAttribLocation(prog,'a'+k.toUpperCase());
    const u=n=>gl.getUniformLocation(prog,n);
-   U={vp:u('uVP'),eye:u('uEye'),paint:u('uPaint'),acc:u('uAcc'),sel:u('uSel'),lift:u('uLift'),time:u('uTime'),pick:u('uPick'),lo:u('uLo'),sc:u('uSc'),ns:u('uNs'),refl:u('uRefl'),alpha:u('uAlpha'),wx:u('uWX')};
+   U={vp:u('uVP'),eye:u('uEye'),paint:u('uPaint'),acc:u('uAcc'),sel:u('uSel'),lift:u('uLift'),time:u('uTime'),pick:u('uPick'),lo:u('uLo'),sc:u('uSc'),ns:u('uNs'),refl:u('uRefl'),alpha:u('uAlpha'),wx:u('uWX'),und:u('uUnd')};
    const B=G();box(B,[0,.19,0],[1.02,.04,.66],6,hex('#22262b'),[.5,40,0,0],6,10,20);for(let k=-3;k<=3;k++)box(B,[k*.27,.232,0],[.11,.008,.58],6,hex('#2fb35a'),[.6,40,.35,0],6,6,12);
    const S=G();S.p.push(-3,.002,-1.7,3,.002,-1.7,3,.002,1.7,-3,.002,1.7);for(let k=0;k<4;k++){S.n.push(0,1,0);S.c.push(0,0,0);S.m.push(0,0,0,3);S.z.push(0)}S.i.push(0,2,1,0,3,2);
    SY={B:upF(B),S:upF(S)};
-   const bin=await fetchBin();
-   CAR=META.chunks.map(c=>{const mk=(a,tg)=>{const b=gl.createBuffer();gl.bindBuffer(tg,b);gl.bufferData(tg,a,gl.STATIC_DRAW);return b};const L=MT[c.m]||DEF;
-    return {...c,L,col:hex(L.c||'#ffffff'),pb:mk(new Uint16Array(bin,c.po,c.nv*3),gl.ARRAY_BUFFER),nb:mk(new Int8Array(bin,c.no,c.nv*4),gl.ARRAY_BUFFER),ib:mk(new Uint16Array(bin,c.io,c.ni),gl.ELEMENT_ARRAY_BUFFER)}});
-   dpr=Math.min(2,window.devicePixelRatio||1);st='ready';loadEl.remove();loadEl=null;idleAt=last=performance.now();resize();kick();
-   window.__c3={pickAt,select,proj:p=>{camUpdate(performance.now());return proj(p)},setYaw:(y,p)=>{cam.yaw=y;cam.pitch=p;fly=null;kick()},get sel(){return sel},get st(){return st}};
+   await loadModel(CM(),true);PAINT=hex(CM().paint);fixHots();
+   dpr=Math.min(2,window.devicePixelRatio||1);st='ready';loadEl.remove();loadEl=null;idleAt=last=performance.now();resize();kick();barUI();setTimeout(()=>loadModel(MODELS[(MI+1)%MODELS.length],false).catch(()=>{}),2500);
+   window.__c3={pickAt,select,proj:p=>{camUpdate(performance.now());return proj(p)},setYaw:(y,p)=>{cam.yaw=y;cam.pitch=p;fly=null;kick()},get sel(){return sel},get st(){return st},setModel,get mi(){return MI}};
   }catch(e){console.warn('3D off:',e);st='failed';if(typeof view!=='undefined'&&view==='home')render()}
  }
  function supported(){if(st==='failed')return false;if(supported.v===undefined){try{const c=document.createElement('canvas');supported.v=!!(window.WebGLRenderingContext&&c.getContext('webgl'))}catch(e){supported.v=false}}return supported.v}
  return {
   ok:supported,
-  mount(slot,opts){if(!supported())return;if(!stage)build();onOpen=opts.onOpen;counts=opts.counts||{};slot.appendChild(stage);
+  mount(slot,opts){if(!supported())return;if(!stage)build();onOpen=opts.onOpen;counts=opts.counts||{};slot.appendChild(wrap);
+   if(opts.car!==lastCar){lastCar=opts.car;const k=opts.car?MODELS.findIndex(m=>m.brand.test(opts.car)):-1;if(k>=0&&k!==MI)setModel(k,true)}
+   barUI();
    hintEl.textContent=t('hint3');for(const z in hotEls)hotEls[z].setAttribute('aria-label',t('z_'+ZK[z]));
    cardUI();if(st==='idle'){st='wait';setTimeout(start,700)}else{last=performance.now();resize();kick()}},
   select:k=>select(sel===KZ[k]?0:KZ[k]),
